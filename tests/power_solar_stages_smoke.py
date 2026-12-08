@@ -73,7 +73,7 @@ def run():
             '基本情報・設備（新設）', '基本情報・設備（既設）', *[label for _, label in STAGES]
         ]
         print('PASS ① nine solar input sections in requested order')
-        workspace.locator('[data-solar-new]').click()
+        frame.locator('#power-demo-main .s-title [data-lc-new=power]').click()
         dialog.locator('#lc-solar-name').fill('八ヶ岳東試験設備')
         dialog.locator('#lc-solar-address').fill('架空県八ヶ岳市東1番')
         dialog.locator('#lc-solar-caseType').select_option('new')

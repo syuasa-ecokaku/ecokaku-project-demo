@@ -82,7 +82,12 @@ def run():
         assert workspace.locator('th').all_text_contents()[2:] == [
             '起案区分', '申請区分', '事業種別', '案件名称', '担当者', '案件住所', '地目', '地積', '申請名義',
             'AC発電出力', 'DC太陽光容量', '蓄電型式', '台数', 'PCS型式', '台数', '仲介・紹介者']
-        workspace.locator('[data-solar-new]').click()
+        new_case_button = frame.locator('#power-demo-main').get_by_role('button', name='＋新規案件起案', exact=True)
+        expect(new_case_button).to_have_count(1)
+        expect(frame.locator('#power-demo-main .s-title [data-lc-new=power]')).to_be_visible()
+        expect(workspace.get_by_role('button', name='新設を入力', exact=True)).to_have_count(0)
+        new_case_button.click()
+        expect(dialog.get_by_role('heading', name='基本情報・設備（新設）')).to_be_visible()
         assert options('applicationType') == ['未登録', 'FIT', 'FIP', '非FIT']
         assert options('caseType') == ['未登録', '既設案件', '新規案件', 'EPC案件', '権利譲渡案件', '申請依頼案件']
         business_options = ['未登録', '特高太陽光', '高圧太陽光', '低圧太陽光', '特高太陽光・蓄電併設', '高圧太陽光・蓄電併設', '低圧太陽光・蓄電併設']
@@ -95,7 +100,7 @@ def run():
             '運転開始日', '接続契約締結日', 'PCS型式', '台数', '発電出力', '太陽光型式', 'パネル枚数', '太陽電池の合計出力']
         p_case = case('P-00005')
         groups.select_option('new')
-        workspace.locator('[data-solar-new]').click()
+        new_case_button.click()
         fill(name=p_case['name'])
         field('caseType').select_option('existing')
         expect(dialog.locator('#lc-submit')).to_have_text('登録済み案件を検索して既設情報を登録')
@@ -115,7 +120,7 @@ def run():
         print('PASS ① choosing existing in the new form searches and appends to the same P without issuing G or increasing case count')
 
         groups.select_option('new')
-        workspace.locator('[data-solar-new]').click()
+        new_case_button.click()
         field('caseType').select_option('existing')
         fill(name='瀬戸内東管理設備', address='架空県瀬戸内市海辺町8番')
         submit(False)
@@ -145,7 +150,7 @@ def run():
         print('PASS direct formal registration with blank dates, reload, and later editing')
 
         groups.select_option('new')
-        workspace.locator('[data-solar-new]').click()
+        new_case_button.click()
         fill(name='白岳北テスト設備', address='架空県白岳北市山の上10番', certificationId='ｄｅｍｏ-００００５')
         submit(False)
         expect(dialog.locator('#lc-error')).to_contain_text('設備認定IDが別案件と一致')
@@ -155,7 +160,7 @@ def run():
         expect(field('pcsModel')).to_have_value('PCS-E5')
         close()
 
-        workspace.locator('[data-solar-new]').click()
+        new_case_button.click()
         field('applicationType').select_option('非FIT')
         fill(name='白岳北テスト設備', address='架空県白岳北市山の上10番', certificationId='SOLAR-G-DEMO',
              applicantName='新設申請名義デモ', acCapacityKw='42.5', solarCapacityKw='61.25')
@@ -220,7 +225,7 @@ def run():
         maintenance = next(s for s in cases() if s['name'] == '架空単独保守南部')
         assert maintenance['baseNumber'].startswith('M-')
         bulk('new')
-        workspace.locator('[data-solar-new]').click()
+        new_case_button.click()
         field('caseType').select_option('existing')
         fill(name=maintenance['name'])
         submit(False)
@@ -277,12 +282,12 @@ def run():
         close()
 
         groups.select_option('new')
-        workspace.locator('[data-solar-new]').click()
+        new_case_button.click()
         fill(name='富士南独立設備', address='架空県富士南町朝日1番', certificationId='SOLAR-G-DEMO')
         submit()
         assert len(cases()) == initial_count + 5
         assert any(s.get('power', {}).get('solarCertificationId') == 'SOLAR-G-DEMO' for s in cases())
-        workspace.locator('[data-solar-new]').click()
+        new_case_button.click()
         fill(name='船沢西テスト設備', address='架空県船沢西市千代田7番', certificationId='SOLAR-B-DEMO')
         submit(False)
         expect(dialog.locator('#lc-error')).to_contain_text('設備認定IDが別案件と一致')

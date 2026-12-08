@@ -5720,8 +5720,7 @@ function solarBulkHTML(){
  const existing=solarSection===&#x27;existing&#x27;,fields=solarFields[solarSection];
  const cases=solarSources().filter(s=&gt;existing?s.power?.solarExisting:solarHasNewInputs(s));
  return &#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&#x27;+solarInputSelector()+
-  (existing?&#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-solar-find&gt;登録済み案件を検索して既設情報を登録&lt;/button&gt;&#x27;:
-   &#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-solar-new&gt;新設を入力&lt;/button&gt;&#x27;)+&#x27;&lt;/div&gt;&#x27;+
+  (existing?&#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-solar-find&gt;登録済み案件を検索して既設情報を登録&lt;/button&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+
   &#x27;&lt;div class=&quot;pw-table-scroll&quot;&gt;&lt;table class=&quot;pw-bulk-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th class=&quot;pw-pin-id&quot;&gt;案件番号&lt;/th&gt;&lt;th&gt;操作&lt;/th&gt;&#x27;+
   fields.map(([,label])=&gt;&#x27;&lt;th&gt;&#x27;+label.replace(&#x27;\n&#x27;,&#x27;&lt;br&gt;&#x27;)+&#x27;&lt;/th&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+
   cases.map(s=&gt;{
@@ -5753,7 +5752,6 @@ root.addEventListener(&#x27;click&#x27;,e=&gt;{
  if(!button||lifecycleState.busy)return;
  if(button.hasAttribute(&#x27;data-solar-find&#x27;))solarOpenSearch(button);
  if(button.hasAttribute(&#x27;data-solar-search&#x27;))solarSearch();
- if(button.hasAttribute(&#x27;data-solar-new&#x27;))solarOpenEditor(&#x27;new&#x27;,null,button);
  if(button.hasAttribute(&#x27;data-solar-direct&#x27;)&amp;&amp;lifecycleState.mode===&#x27;solar-search&#x27;){
   solarOpenEditor(&#x27;existing&#x27;,null,lifecycleState.focus,solarSearchDraft);
  }
