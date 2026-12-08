@@ -2620,7 +2620,13 @@ const powerProjects=batteryCases;
 const powerAdditionalSamples=batteryCases.slice(3).map(c=&gt;({id:c.id,businessId:&#x27;battery&#x27;}));
 const powerStages=[&#x27;基本情報&#x27;,&#x27;接続検討&#x27;,&#x27;本申込&#x27;,&#x27;連系準備&#x27;,&#x27;受電・送電&#x27;,&#x27;商用運転・市場参入&#x27;];
 function powerCommon(p){return p.common;}
-function powerRecord(p){return batteryPowerRecord(p); }
+function powerRecord(p){
+ if(p.businessId===&#x27;battery&#x27;)return batteryPowerRecord(p);
+ // Keep application-stage inputs independent from the solar basic equipment editor.
+ const saved=p.power?.solarStages;
+ return {...saved,na:saved?.na||{},history:saved?.history||[],
+  values:{&#x27;7&#x27;:p.power?.values?.[&#x27;7&#x27;]||p.name,...solarStageCommonValues,...saved?.values}};
+}
 function powerLog(d,text){d.history.unshift({at:new Date().toLocaleString(&#x27;ja-JP&#x27;),text});}
 function powerAddMonths(date,months){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date||&#x27;&#x27;)||months===&#x27;&#x27;||!Number.isInteger(Number(months))||Number(months)&lt;0)return &#x27;&#x27;;
@@ -2653,6 +2659,10 @@ function powerHistoryHTML(list){return list.length?&#x27;&lt;ol class=&quot;pw-h
 // One saved store plus shared field-level draft patches for all three views.
 const powerDemoDate=&#x27;2026-11-04&#x27;;
 const powerDrafts=powerBusinessStores.battery.drafts,powerBadInputs=powerBusinessStores.battery.badInputs;
+const solarStageStore={drafts:{},badInputs:{}};
+const solarStageFeedback={errors:[],message:&#x27;&#x27;};
+function powerEditStore(p){return p.businessId===&#x27;battery&#x27;?powerBusinessStores.battery:solarStageStore;}
+function powerEditFeedback(p){return p.businessId===&#x27;battery&#x27;?powerUI:solarStageFeedback;}
 const powerUI={business:&#x27;battery&#x27;,tab:&#x27;summary&#x27;,selected:0,bulkStage:&#x27;connection&#x27;,search:&#x27;&#x27;,owner:&#x27;&#x27;,stage:&#x27;&#x27;,kind:&#x27;&#x27;,status:&#x27;&#x27;,sort:&#x27;progress&#x27;,open:{},errors:[],message:&#x27;&#x27;,reconnect:null,taskForms:{}};
 const powerSections=[[&#x27;basic&#x27;,&#x27;基本情報・設備仕様&#x27;],[&#x27;connection&#x27;,&#x27;接続検討&#x27;],[&#x27;main&#x27;,&#x27;本申込・保証金・負担金&#x27;],[&#x27;aggregator&#x27;,&#x27;アグリゲーター手続き&#x27;],[&#x27;preparation&#x27;,&#x27;連系準備・関連手続き&#x27;],[&#x27;receipt&#x27;,&#x27;受電・送電／供給開始&#x27;],[&#x27;operation&#x27;,&#x27;商用運転・市場参入&#x27;],[&#x27;records&#x27;,&#x27;履歴・タスク・関連書類&#x27;]];
 const powerBulkStages=[[&#x27;consultation&#x27;,&#x27;事前相談&#x27;],[&#x27;connection&#x27;,&#x27;接続検討申込&#x27;],[&#x27;main&#x27;,&#x27;本申込・工事費&#x27;],[&#x27;aggregator&#x27;,&#x27;名義・設備変更&#x27;],[&#x27;grid&#x27;,&#x27;連系準備・受電&#x27;],[&#x27;operation&#x27;,&#x27;商用運転・市場参入&#x27;],[&#x27;withdrawal&#x27;,&#x27;取下&#x27;]];
@@ -2711,7 +2721,10 @@ for(const stage of [&#x27;consultation&#x27;,&#x27;main&#x27;,&#x27;aggregator&#
   powerAllFields[id]={...powerAllFields[key],key:id};
  }
 }
-function powerBulkSourceKey(d,key,stage=powerUI.bulkStage){
+const solarStageCommonValues=Object.fromEntries(Object.keys(powerStageCommonFields).map(key=&gt;[key,&#x27;&#x27;]));
+function powerBulkStage(){return powerIsSolarStageInput()?solarSection:powerUI.bulkStage;}
+function powerInputProjects(){return powerIsSolarStageInput()?solarStageSources():powerProjects;}
+function powerBulkSourceKey(d,key,stage=powerBulkStage()){
  const id=stage+key[0].toUpperCase()+key.slice(1);
  return powerStageCommonFields[id]&amp;&amp;Object.hasOwn(d.values,id)?id:key;
 }
@@ -2723,7 +2736,7 @@ function powerRecordOwner(p,d){
 const powerBulkYen=[&#x27;33&#x27;,&#x27;44&#x27;,&#x27;55&#x27;,&#x27;57&#x27;];
 function powerBulkField(key){
  const f=powerAllFields[key],base=powerStageCommonFields[key]?.key||key;
- const label=base===&#x27;owner&#x27;&amp;&amp;[&#x27;consultation&#x27;,&#x27;connection&#x27;].includes(powerUI.bulkStage)?&#x27;担当&#x27;:powerBulkLabels[base]||f.label;
+ const label=base===&#x27;owner&#x27;&amp;&amp;[&#x27;consultation&#x27;,&#x27;connection&#x27;].includes(powerBulkStage())?&#x27;担当&#x27;:powerBulkLabels[base]||f.label;
  const options=base===&#x27;utility&#x27;?[...f.options,&#x27;東北電力&#x27;,&#x27;関西電力&#x27;]:base===&#x27;commonStatus&#x27;?[...f.options,&#x27;対象外&#x27;]:f.options;
  return {...f,label,options,note:powerBulkYen.includes(key)?&#x27;入力単位は円です。万円で表された金額は円に換算して入力してください。&#x27;:f.note};
 }
@@ -2751,10 +2764,28 @@ function powerBusinessBodyHTML(){
 function powerClone(v){return JSON.parse(JSON.stringify(v));}
 function powerGetPath(d,path){const [type,key]=path.split(&#x27;:&#x27;);if(type===&#x27;v&#x27;)return d.values[key]??d.accounting?.[powerBulkPaymentRefs[key]]??&#x27;&#x27;;if(type===&#x27;na&#x27;)return !!d.na[key];if(type===&#x27;file&#x27;)return d.files[key]??&#x27;&#x27;;return d[path];}
 function powerPutPath(d,path,value){const [type,key]=path.split(&#x27;:&#x27;);if(type===&#x27;v&#x27;)d.values[key]=value;else if(type===&#x27;na&#x27;)d.na[key]=value;else if(type===&#x27;file&#x27;)d.files[key]=value;else d[path]=powerClone(value);}
-function powerWorking(p){const d=powerClone(powerRecord(p));for(const [path,value] of Object.entries(powerDrafts[p.id]||{}))if(!path.startsWith(&#x27;case:&#x27;))powerPutPath(d,path,value);d.forecast=powerForecast(d);return d;}
-function powerSetDraft(p,path,value){const saved=path.startsWith(&#x27;case:&#x27;)?powerBulkCaseValue(p,path.slice(5),false):powerGetPath(powerRecord(p),path);const draft=powerDrafts[p.id]||(powerDrafts[p.id]={});if(JSON.stringify(saved)===JSON.stringify(value))delete draft[path];else draft[path]=powerClone(value);powerUI.errors=powerUI.errors.filter(e=&gt;!(e.project===p.id&amp;&amp;e.key===path.slice(path.indexOf(&#x27;:&#x27;)+1)));}
-function powerDirty(p,path){return Object.hasOwn(powerDrafts[p.id]||{},path);}
-function powerDraftCount(ids=powerProjects.map(p=&gt;p.id)){return ids.reduce((n,id)=&gt;n+Object.keys(powerDrafts[id]||{}).length+Object.keys(powerBadInputs).filter(k=&gt;k.startsWith(id+&#x27;:&#x27;)&amp;&amp;powerBadInputs[k]&amp;&amp;!Object.hasOwn(powerDrafts[id]||{},&#x27;v:&#x27;+k.slice(id.length+1))).length,0);}
+function powerWorking(p){
+ const d=powerClone(powerRecord(p));
+ for(const [path,value] of Object.entries(powerEditStore(p).drafts[p.id]||{}))if(!path.startsWith(&#x27;case:&#x27;))powerPutPath(d,path,value);
+ if(p.businessId===&#x27;battery&#x27;)d.forecast=powerForecast(d);
+ return d;
+}
+function powerSetDraft(p,path,value){
+ const saved=path.startsWith(&#x27;case:&#x27;)?powerBulkCaseValue(p,path.slice(5),false):powerGetPath(powerRecord(p),path);
+ const {drafts}=powerEditStore(p),draft=drafts[p.id]||={};
+ if(JSON.stringify(saved)===JSON.stringify(value))delete draft[path];else draft[path]=powerClone(value);
+ const feedback=powerEditFeedback(p);
+ feedback.errors=feedback.errors.filter(e=&gt;!(e.project===p.id&amp;&amp;e.key===path.slice(path.indexOf(&#x27;:&#x27;)+1)));
+}
+function powerDirty(p,path){return Object.hasOwn(powerEditStore(p).drafts[p.id]||{},path);}
+function powerDraftCount(ids=powerProjects.map(p=&gt;p.id),store=powerBusinessStores.battery){
+ const {drafts,badInputs}=store;
+ return ids.reduce((n,id)=&gt;n+Object.keys(drafts[id]||{}).length+Object.keys(badInputs).filter(k=&gt;k.startsWith(id+&#x27;:&#x27;)&amp;&amp;badInputs[k]&amp;&amp;!Object.hasOwn(drafts[id]||{},&#x27;v:&#x27;+k.slice(id.length+1))).length,0);
+}
+function powerDisplayedDraftCount(scope){
+ if(scope===&#x27;case&#x27;)return powerDraftCount([powerProjects[powerUI.selected].id]);
+ return powerIsSolarStageInput()?powerDraftCount(solarStageSources().map(p=&gt;p.id),solarStageStore):powerDraftCount();
+}
 function powerSectionFor(key){return Object.keys(powerSectionKeys).find(s=&gt;powerSectionKeys[s].includes(key))||Object.keys(powerBulkRoundFields).find(stage=&gt;powerBulkRoundFields[stage].some(f=&gt;f.key===key))?.replace(&#x27;grid&#x27;,&#x27;preparation&#x27;)||{consultation:&#x27;basic&#x27;,main:&#x27;main&#x27;,aggregator:&#x27;aggregator&#x27;,grid:&#x27;preparation&#x27;,operation:&#x27;operation&#x27;,withdrawal:&#x27;records&#x27;}[powerStageCommonFields[key]?.stage]||&#x27;records&#x27;;}
 function powerToday(){return powerDemoDate;}
 function powerApplies(d,key){return !powerNotApplicable(d,powerAllFields[key]||{key});}
@@ -2877,13 +2908,15 @@ function powerBulkCell(p,d,key){
  const control=powerInputControl(p,d,f,true);
  const extra={34:&#x27;durationDescription&#x27;,54:&#x27;mainSupplyCondition&#x27;}[key];
  const other=extra?powerInputControl(p,d,powerBulkField(extra),true):&#x27;&#x27;;
- const supportsNA=[&#x27;date&#x27;,&#x27;number&#x27;,&#x27;integer&#x27;].includes(f.type)&amp;&amp;powerUI.bulkStage!==&#x27;basic&#x27;;
+ const supportsNA=[&#x27;date&#x27;,&#x27;number&#x27;,&#x27;integer&#x27;].includes(f.type)&amp;&amp;powerBulkStage()!==&#x27;basic&#x27;;
  if(!supportsNA)return control;
  const na=&#x27;&lt;label class=&quot;pw-bulk-na&quot; title=&quot;対象外&quot;&gt;&lt;input type=&quot;checkbox&quot; data-power-na=&quot;&#x27;+key+&#x27;&quot; data-project=&quot;&#x27;+p.id+&#x27;&quot; aria-label=&quot;&#x27;+escapeText(p.id+&#x27; &#x27;+f.label+&#x27; 対象外&#x27;)+&#x27;&quot; aria-keyshortcuts=&quot;Alt+ArrowDown&quot; &#x27;+(d.na[key]?&#x27;checked &#x27;:&#x27;&#x27;)+(powerDirty(p,&#x27;na:&#x27;+key)?&#x27;class=&quot;is-dirty&quot;&#x27;:&#x27;&#x27;)+&#x27;&gt;対象外&lt;/label&gt;&#x27;;
  return &#x27;&lt;div class=&quot;pw-bulk-value&quot;&gt;&#x27;+(other?&#x27;&lt;label&gt;&#x27;+ (key===&#x27;34&#x27;?&#x27;計算用の月数&#x27;:&#x27;日付&#x27;)+control+&#x27;&lt;/label&gt;&lt;label&gt;条件&#x27;+other+&#x27;&lt;/label&gt;&#x27;:control)+na+&#x27;&lt;/div&gt;&#x27;;
 }
 function powerBulkHTML(){
- const stage=powerUI.bulkStage,records=powerRecords(),keys=[...(powerBulkCommonKeys[stage]||powerCommonKeys),...powerBulkKeys[stage]];
+ const solar=powerIsSolarStageInput(),stage=powerBulkStage();
+ const records=solar?solarStageSources().map(p=&gt;({p})):powerRecords();
+ const keys=[...(powerBulkCommonKeys[stage]||powerCommonKeys),...powerBulkKeys[stage]];
  const section={basic:&#x27;basic&#x27;,consultation:&#x27;basic&#x27;,connection:&#x27;connection&#x27;,main:&#x27;main&#x27;,aggregator:&#x27;aggregator&#x27;,grid:&#x27;preparation&#x27;,operation:&#x27;operation&#x27;,withdrawal:&#x27;records&#x27;}[stage];
  const stages=powerBulkStages.map(([key,name])=&gt;&#x27;&lt;option value=&quot;&#x27;+key+&#x27;&quot; &#x27;+(stage===key?&#x27;selected&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+name+&#x27;&lt;/option&gt;&#x27;).join(&#x27;&#x27;);
  const title=powerBulkStages.find(([key])=&gt;key===stage)[1];
@@ -2894,13 +2927,19 @@ function powerBulkHTML(){
  const rows=records.map(({p,i})=&gt;{
   const d=powerWorking(p),cells=keys.map(key=&gt;&#x27;&lt;td&gt;&#x27;+powerBulkCell(p,d,key)+&#x27;&lt;/td&gt;&#x27;).join(&#x27;&#x27;);
   const caseName=[&#x27;consultation&#x27;,&#x27;withdrawal&#x27;].includes(stage)?escapeText(d.values[&#x27;7&#x27;]||p.name):powerInputControl(p,d,powerAllFields[&#x27;7&#x27;],true);
-  const sampleNumber=powerWorkbookSampleNumber(p);
+  const sampleNumber=solar?&#x27;&#x27;:powerWorkbookSampleNumber(p);
   const sampleLabel=sampleNumber?&#x27;&lt;span class=&quot;pw-workbook-number&quot; data-power-workbook-number=&quot;&#x27;+sampleNumber+&#x27;&quot; title=&quot;Excelのサンプル番号 &#x27;+sampleNumber+&#x27;&quot;&gt;Excel &#x27;+sampleNumber+&#x27;&lt;/span&gt;&#x27;:&#x27;&#x27;;
-  return &#x27;&lt;tr data-power-bulk-row=&quot;&#x27;+p.id+&#x27;&quot; data-business=&quot;battery&quot;&gt;&lt;td class=&quot;pw-pin-id&quot;&gt;&#x27;+approvalNumber(p)+sampleLabel+&#x27;&lt;/td&gt;&lt;td class=&quot;pw-pin-name&quot;&gt;&#x27;+caseName+&#x27;&lt;/td&gt;&#x27;+cells+&#x27;&lt;td class=&quot;pw-detail-column&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-power-open=&quot;&#x27;+i+&#x27;&quot; data-power-section=&quot;&#x27;+section+&#x27;&quot; aria-label=&quot;&#x27;+p.id+&#x27;の案件詳細&quot;&gt;詳細&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;&#x27;;
+  const detail=solar?&#x27;data-solar-open=&quot;&#x27;+escapeText(p.internalId)+&#x27;&quot; data-solar-mode=&quot;&#x27;+(p.power?.solarExisting?&#x27;existing&#x27;:&#x27;new&#x27;)+&#x27;&quot;&#x27;:
+   &#x27;data-power-open=&quot;&#x27;+i+&#x27;&quot; data-power-section=&quot;&#x27;+section+&#x27;&quot;&#x27;;
+  return &#x27;&lt;tr data-power-bulk-row=&quot;&#x27;+escapeText(p.id)+&#x27;&quot; data-business=&quot;&#x27;+(solar?&#x27;solar&#x27;:&#x27;battery&#x27;)+&#x27;&quot;&gt;&lt;td class=&quot;pw-pin-id&quot;&gt;&#x27;+escapeText(approvalNumber(p))+sampleLabel+&#x27;&lt;/td&gt;&lt;td class=&quot;pw-pin-name&quot;&gt;&#x27;+caseName+&#x27;&lt;/td&gt;&#x27;+cells+&#x27;&lt;td class=&quot;pw-detail-column&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; &#x27;+detail+&#x27; aria-label=&quot;&#x27;+escapeText(p.id+&#x27;の案件詳細&#x27;)+&#x27;&quot;&gt;詳細&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;&#x27;;
  }).join(&#x27;&#x27;);
- return &#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&lt;label&gt;工程選択&lt;select id=&quot;power-bulk-stage&quot;&gt;&#x27;+stages+&#x27;&lt;/select&gt;&lt;/label&gt;&lt;p&gt;架空の蓄電池案件&#x27;+powerProjects.length+&#x27;件（表示 &#x27;+records.length+&#x27;件）。セルを直接編集し、Tab／Shift＋Tabで連続入力できます。黄色は未保存の下書きです。&lt;/p&gt;&lt;/div&gt;&#x27;+powerFilterHTML()+powerSaveBar(true)+&#x27;&lt;h3 id=&quot;power-bulk-heading&quot;&gt;&#x27;+escapeText(title)+&#x27;&lt;/h3&gt;&#x27;+&#x27;&lt;p class=&quot;s-muted&quot; data-power-workbook-note&gt;&#x27;+escapeText(referenceNote)+&#x27;&lt;/p&gt;&#x27;+(note?&#x27;&lt;p class=&quot;s-muted&quot;&gt;&#x27;+escapeText(note)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;div class=&quot;pw-table-scroll&quot; id=&quot;power-bulk-scroll&quot; tabindex=&quot;0&quot; aria-label=&quot;データ入力表・横スクロール&quot;&gt;&lt;table class=&quot;pw-bulk-table&#x27;+(stage===&#x27;withdrawal&#x27;?&#x27; pw-withdrawal-table&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th class=&quot;pw-pin-id&quot;&gt;案件番号&lt;/th&gt;&lt;th class=&quot;pw-pin-name&quot;&gt;申請案件名&lt;/th&gt;&#x27;+headers+&#x27;&lt;th class=&quot;pw-detail-column&quot;&gt;詳細&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+rows+&#x27;&lt;/tbody&gt;&lt;/table&gt;&#x27;+(records.length?&#x27;&#x27;:&#x27;&lt;p class=&quot;pw-empty&quot;&gt;該当する案件はありません。&lt;/p&gt;&#x27;)+&#x27;&lt;/div&gt;&lt;p class=&quot;s-muted&quot;&gt;保存・取消の対象には、絞り込みや工程切替で非表示の下書きも含まれます。&lt;/p&gt;&#x27;;
+ const selector=solar?solarInputSelector():&#x27;&lt;label&gt;工程選択&lt;select id=&quot;power-bulk-stage&quot;&gt;&#x27;+stages+&#x27;&lt;/select&gt;&lt;/label&gt;&#x27;;
+ const count=solar?&#x27;太陽光案件&#x27;+records.length+&#x27;件&#x27;:&#x27;架空の蓄電池案件&#x27;+powerProjects.length+&#x27;件（表示 &#x27;+records.length+&#x27;件）&#x27;;
+ return &#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&#x27;+selector+&#x27;&lt;p&gt;&#x27;+count+&#x27;。セルを直接編集し、Tab／Shift＋Tabで連続入力できます。黄色は未保存の下書きです。&lt;/p&gt;&lt;/div&gt;&#x27;+
+  (solar?&#x27;&#x27;:powerFilterHTML())+powerSaveBar(true)+&#x27;&lt;h3 id=&quot;power-bulk-heading&quot;&gt;&#x27;+escapeText(title)+&#x27;&lt;/h3&gt;&#x27;+
+  (solar?&#x27;&#x27;:&#x27;&lt;p class=&quot;s-muted&quot; data-power-workbook-note&gt;&#x27;+escapeText(referenceNote)+&#x27;&lt;/p&gt;&#x27;)+(note?&#x27;&lt;p class=&quot;s-muted&quot;&gt;&#x27;+escapeText(note)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;div class=&quot;pw-table-scroll&quot; id=&quot;power-bulk-scroll&quot; tabindex=&quot;0&quot; aria-label=&quot;データ入力表・横スクロール&quot;&gt;&lt;table class=&quot;pw-bulk-table&#x27;+(stage===&#x27;withdrawal&#x27;?&#x27; pw-withdrawal-table&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th class=&quot;pw-pin-id&quot;&gt;案件番号&lt;/th&gt;&lt;th class=&quot;pw-pin-name&quot;&gt;申請案件名&lt;/th&gt;&#x27;+headers+&#x27;&lt;th class=&quot;pw-detail-column&quot;&gt;詳細&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+rows+&#x27;&lt;/tbody&gt;&lt;/table&gt;&#x27;+(records.length?&#x27;&#x27;:&#x27;&lt;p class=&quot;pw-empty&quot;&gt;該当する案件はありません。&lt;/p&gt;&#x27;)+&#x27;&lt;/div&gt;&lt;p class=&quot;s-muted&quot;&gt;保存・取消の対象には、絞り込みや工程切替で非表示の下書きも含まれます。&lt;/p&gt;&#x27;;
 }
-function powerSaveBar(bulk=false){const count=powerDraftCount(bulk?undefined:[powerProjects[powerUI.selected].id]);return &#x27;&lt;div class=&quot;pw-savebar&quot;&gt;&lt;strong class=&quot;pw-draft-count&quot; data-scope=&quot;&#x27;+(bulk?&#x27;all&#x27;:&#x27;case&#x27;)+&#x27;&quot;&gt;変更項目 &#x27;+count+&#x27;件（未保存）&lt;/strong&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-power-action=&quot;&#x27;+(bulk?&#x27;saveAll&#x27;:&#x27;saveCase&#x27;)+&#x27;&quot;&gt;&#x27;+(bulk?&#x27;変更をまとめて保存&#x27;:&#x27;この案件の下書きを保存&#x27;)+&#x27;&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-power-action=&quot;&#x27;+(bulk?&#x27;cancelAll&#x27;:&#x27;cancelCase&#x27;)+&#x27;&quot;&gt;未保存の変更を取り消す&lt;/button&gt;&lt;/div&gt;&#x27;;}
+function powerSaveBar(bulk=false){const count=powerDisplayedDraftCount(bulk?&#x27;all&#x27;:&#x27;case&#x27;);return &#x27;&lt;div class=&quot;pw-savebar&quot;&gt;&lt;strong class=&quot;pw-draft-count&quot; data-scope=&quot;&#x27;+(bulk?&#x27;all&#x27;:&#x27;case&#x27;)+&#x27;&quot;&gt;変更項目 &#x27;+count+&#x27;件（未保存）&lt;/strong&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-power-action=&quot;&#x27;+(bulk?&#x27;saveAll&#x27;:&#x27;saveCase&#x27;)+&#x27;&quot;&gt;&#x27;+(bulk?&#x27;変更をまとめて保存&#x27;:&#x27;この案件の下書きを保存&#x27;)+&#x27;&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-power-action=&quot;&#x27;+(bulk?&#x27;cancelAll&#x27;:&#x27;cancelCase&#x27;)+&#x27;&quot;&gt;未保存の変更を取り消す&lt;/button&gt;&lt;/div&gt;&#x27;;}
 function powerForecastHTML(d){const f=powerForecast(d);return &#x27;&lt;div class=&quot;pw-callout&quot;&gt;&lt;h3&gt;No.11 電力会社の連系見込&lt;/h3&gt;&lt;p id=&quot;power-forecast-result&quot;&gt;&lt;strong&gt;&#x27;+escapeText(f.date||&#x27;算出に必要な日付が未登録&#x27;)+&#x27;&lt;/strong&gt;&lt;br&gt;&#x27;+escapeText(f.basis)+&#x27;&lt;br&gt;&#x27;+escapeText(f.detail)+&#x27;&lt;/p&gt;&lt;small&gt;下書きを含むプレビュー。社内連系予定日とは別管理。予定／実績の採用は未確定。月末を補正します。&lt;/small&gt;&lt;details&gt;&lt;summary&gt;保存済みの連系見込更新履歴（&#x27;+d.forecastHistory.length+&#x27;件）&lt;/summary&gt;&#x27;+powerHistoryHTML(d.forecastHistory)+&#x27;&lt;/details&gt;&lt;/div&gt;&#x27;;}
 function powerPointHTML(d){const a=d.values[&#x27;74&#x27;],b=d.values[&#x27;追加3&#x27;];return &#x27;&lt;div class=&quot;pw-callout&quot; id=&quot;power-point-match&quot;&gt;書面記載の受電地点番号照合：&lt;strong&gt;&#x27;+(!a||!b?&#x27;未入力（両方の登録後に照合）&#x27;:a===b?&#x27;一致&#x27;:&#x27;不一致&#x27;)+&#x27;&lt;/strong&gt;&lt;p&gt;本回答書：&#x27;+escapeText(a||&#x27;未登録&#x27;)+&#x27; ／ 発電所ID書面：&#x27;+escapeText(b||&#x27;未登録&#x27;)+&#x27;&lt;/p&gt;&lt;small&gt;書面由来を明示する表示名案。先頭ゼロを保持します。&lt;/small&gt;&lt;/div&gt;&#x27;;}
 function powerAttachmentHTML(p,d,key,label,accept=&#x27;&#x27;){return &#x27;&lt;div class=&quot;pw-attachment&quot;&gt;&lt;label for=&quot;power-file-&#x27;+key+&#x27;&quot;&gt;&#x27;+escapeText(label)+&#x27;&lt;/label&gt;&lt;input type=&quot;file&quot; id=&quot;power-file-&#x27;+key+&#x27;&quot; data-power-file=&quot;&#x27;+key+&#x27;&quot; data-project=&quot;&#x27;+p.id+&#x27;&quot; &#x27;+(accept?&#x27;accept=&quot;&#x27;+accept+&#x27;&quot;&#x27;:&#x27;&#x27;)+&#x27;&gt;&lt;p data-power-filename=&quot;&#x27;+key+&#x27;&quot;&gt;&#x27;+escapeText(d.files[key]||&#x27;未選択&#x27;)+&#x27;&lt;/p&gt;&lt;small&gt;ファイル名のみ下書きに保持。ファイル本体のアップロード・サーバー保存は行いません。&lt;/small&gt;&lt;/div&gt;&#x27;;}
@@ -2923,15 +2962,22 @@ function powerDetailHTML(){
  const p=powerProjects[powerUI.selected],saved=powerRecord(p),d=powerWorking(p),next=powerNext(saved),open=powerUI.open[p.id]||(powerUI.open[p.id]={basic:true}),parallel=powerParallel(d);
  return &#x27;&lt;div class=&quot;pw-detail-top&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-power-tab=&quot;summary&quot;&gt;一覧へ戻る&lt;/button&gt;&lt;label&gt;案件選択&lt;select id=&quot;power-detail-case&quot;&gt;&#x27;+powerProjects.map((x,i)=&gt;&#x27;&lt;option value=&quot;&#x27;+i+&#x27;&quot; &#x27;+(i===powerUI.selected?&#x27;selected&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+approvalNumber(x)+&#x27; ／ &#x27;+escapeText(powerRecord(x).values[&#x27;7&#x27;]||x.name)+&#x27;&lt;/option&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;&lt;div class=&quot;pw-casehead&quot;&gt;&lt;span&gt;&#x27;+approvalNumber(p)+&#x27; ／ 申請回 &#x27;+saved.round+&#x27;&lt;/span&gt;&lt;h3&gt;&#x27;+escapeText(d.values[&#x27;7&#x27;]||&#x27;申請案件名未登録&#x27;)+&#x27;&lt;/h3&gt;&lt;p&gt;共通案件名：&#x27;+escapeText(p.name)+&#x27;&lt;/p&gt;&lt;p&gt;現在工程：&#x27;+powerStages[powerStage(saved)]+&#x27; ／ 次の対応：&#x27;+escapeText(next.text)+&#x27;&lt;/p&gt;&lt;small&gt;工程・次の対応は保存済み値。入力欄と計算プレビューには共通下書きを表示します。&lt;/small&gt;&lt;/div&gt;&#x27;+powerSaveBar()+&#x27;&lt;div class=&quot;pw-parallel&quot;&gt;&lt;h4&gt;主工程と並行して確認する作業&lt;/h4&gt;&#x27;+parallel.map(x=&gt;powerLink(powerUI.selected,x.section,x.label+&#x27;：&#x27;+(x.na?&#x27;対象外&#x27;:x.done?&#x27;登録済み&#x27;:&#x27;未登録・要確認&#x27;),x.key)).join(&#x27; ／ &#x27;)+&#x27;&lt;/div&gt;&lt;p class=&quot;s-note&quot;&gt;工程の参考期間は確認中です。回答予定日・実績日とは分けて管理し、参考期間から後続入力を禁止しません。&lt;/p&gt;&#x27;+powerSections.map(([key,title],i)=&gt;&#x27;&lt;details class=&quot;pw-section&quot; id=&quot;power-section-&#x27;+key+&#x27;&quot; data-power-section=&quot;&#x27;+key+&#x27;&quot; data-project=&quot;&#x27;+p.id+&#x27;&quot; &#x27;+(open[key]?&#x27;open&#x27;:&#x27;&#x27;)+&#x27;&gt;&lt;summary&gt;&#x27;+(i+1)+&#x27;. &#x27;+title+&#x27;&lt;/summary&gt;&lt;div class=&quot;pw-section-body&quot;&gt;&#x27;+(![&#x27;basic&#x27;,&#x27;records&#x27;].includes(key)?&#x27;&lt;label class=&quot;pw-na&quot;&gt;&lt;input type=&quot;checkbox&quot; data-power-scope=&quot;&#x27;+key+&#x27;&quot; data-project=&quot;&#x27;+p.id+&#x27;&quot; &#x27;+(d.na[&#x27;section_&#x27;+key]?&#x27;checked&#x27;:&#x27;&#x27;)+&#x27;&gt;このセクションを対象外にする（案件別の仮設定・登録値は保持）&lt;/label&gt;&#x27;:&#x27;&#x27;)+powerSectionHTML(p,d,key)+&#x27;&lt;/div&gt;&lt;/details&gt;&#x27;).join(&#x27;&#x27;)+powerSaveBar();
 }
-function powerErrorHTML(){return powerUI.errors.length?&#x27;&lt;div class=&quot;pw-errors&quot; role=&quot;alert&quot;&gt;&lt;strong&gt;保存できません。下書きは保持しています。&lt;/strong&gt;&lt;ul&gt;&#x27;+powerUI.errors.map(e=&gt;&#x27;&lt;li&gt;&#x27;+powerLink(powerProjects.findIndex(p=&gt;p.id===e.project),powerSectionFor(e.key),e.project+&#x27; ／ &#x27;+(powerBulkField(e.key)?.label||e.label)+&#x27;：&#x27;+e.message,e.key)+&#x27;&lt;/li&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/ul&gt;&lt;/div&gt;&#x27;:&#x27;&#x27;;}
+function powerErrorHTML(feedback=powerUI){return feedback.errors.length?&#x27;&lt;div class=&quot;pw-errors&quot; role=&quot;alert&quot;&gt;&lt;strong&gt;保存できません。下書きは保持しています。&lt;/strong&gt;&lt;ul&gt;&#x27;+feedback.errors.map(e=&gt;{
+ const label=(powerBulkField(e.key)?.label||e.label)+&#x27;：&#x27;+e.message;
+ if(feedback===solarStageFeedback){
+  const p=solarStageSources().find(p=&gt;p.id===e.project);
+  return &#x27;&lt;li&gt;&#x27;+escapeText((p?approvalNumber(p):e.project)+&#x27; ／ &#x27;+label)+&#x27;&lt;/li&gt;&#x27;;
+ }
+ return &#x27;&lt;li&gt;&#x27;+powerLink(powerProjects.findIndex(p=&gt;p.id===e.project),powerSectionFor(e.key),e.project+&#x27; ／ &#x27;+label,e.key)+&#x27;&lt;/li&gt;&#x27;;
+ }).join(&#x27;&#x27;)+&#x27;&lt;/ul&gt;&lt;/div&gt;&#x27;:&#x27;&#x27;;}
 function renderPower(){
  if(!Object.hasOwn(powerBusinessConfigs,powerUI.business)||!departmentBusinessAllowed(&#x27;power&#x27;,powerUI.business))powerUI.business=departmentDefaultBusiness(&#x27;power&#x27;);
  powerProjects.forEach(powerRecord);
  const businesses=Object.values(powerBusinessConfigs).map(config=&gt;[config.id,config.label]);
  const businessIcons={battery:&#x27;battery&#x27;,solar:&#x27;solar-panel&#x27;,datacenter:&#x27;server&#x27;};
  const tabs=[[&#x27;summary&#x27;,&#x27;サマリー&#x27;],[&#x27;bulk&#x27;,&#x27;データ入力&#x27;],[&#x27;detail&#x27;,&#x27;案件詳細&#x27;]];
- const showEdits=powerUI.business===&#x27;battery&#x27;;
- q(&#x27;#power-workspace&#x27;).innerHTML=&#x27;&lt;div class=&quot;pw-business-selector&quot; role=&quot;tablist&quot; aria-label=&quot;事業種別&quot;&gt;&#x27;+businesses.map(([key,title])=&gt;&#x27;&lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;power-business-tab-&#x27;+key+&#x27;&quot; aria-selected=&quot;&#x27;+(powerUI.business===key)+&#x27;&quot; aria-controls=&quot;power-business-panel&quot; tabindex=&quot;&#x27;+(powerUI.business===key?&#x27;0&#x27;:&#x27;-1&#x27;)+&#x27;&quot; data-power-business=&quot;&#x27;+key+&#x27;&quot;&gt;&lt;span class=&quot;pw-business-icon&quot; aria-hidden=&quot;true&quot;&gt;&lt;i data-lucide=&quot;&#x27;+businessIcons[key]+&#x27;&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span&gt;&#x27;+title+&#x27;&lt;/span&gt;&lt;/button&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;div id=&quot;power-business-panel&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;power-business-tab-&#x27;+powerUI.business+&#x27;&quot;&gt;&lt;div class=&quot;pw-primary-tabs&quot; role=&quot;tablist&quot; aria-label=&quot;電力申請の表示切替&quot;&gt;&#x27;+tabs.map(([key,title])=&gt;&#x27;&lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;power-tab-&#x27;+key+&#x27;&quot; aria-controls=&quot;power-view&quot; aria-selected=&quot;&#x27;+(powerUI.tab===key)+&#x27;&quot; data-power-tab=&quot;&#x27;+key+&#x27;&quot;&gt;&#x27;+title+&#x27;&lt;/button&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;div class=&quot;pw-demo-note&quot;&gt;&lt;strong&gt;架空データ・デモ基準日 &#x27;+powerDemoDate+&#x27;&lt;/strong&gt;&lt;span&gt;下書きと保存内容は画面内のみ。再読み込みで初期化。サーバー保存・実際の部門間共有・外部送信は行いません。&lt;/span&gt;&lt;/div&gt;&lt;p id=&quot;power-message&quot; role=&quot;status&quot;&gt;&#x27;+escapeText(showEdits?powerUI.message:&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;+(showEdits?powerErrorHTML():&#x27;&#x27;)+&#x27;&lt;div id=&quot;power-view&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;power-tab-&#x27;+powerUI.tab+&#x27;&quot;&gt;&#x27;+powerBusinessBodyHTML()+&#x27;&lt;/div&gt;&lt;/div&gt;&#x27;;
+ const feedback=powerIsSolarStageInput()?solarStageFeedback:powerUI,showEdits=powerUI.business===&#x27;battery&#x27;||feedback===solarStageFeedback;
+ q(&#x27;#power-workspace&#x27;).innerHTML=&#x27;&lt;div class=&quot;pw-business-selector&quot; role=&quot;tablist&quot; aria-label=&quot;事業種別&quot;&gt;&#x27;+businesses.map(([key,title])=&gt;&#x27;&lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;power-business-tab-&#x27;+key+&#x27;&quot; aria-selected=&quot;&#x27;+(powerUI.business===key)+&#x27;&quot; aria-controls=&quot;power-business-panel&quot; tabindex=&quot;&#x27;+(powerUI.business===key?&#x27;0&#x27;:&#x27;-1&#x27;)+&#x27;&quot; data-power-business=&quot;&#x27;+key+&#x27;&quot;&gt;&lt;span class=&quot;pw-business-icon&quot; aria-hidden=&quot;true&quot;&gt;&lt;i data-lucide=&quot;&#x27;+businessIcons[key]+&#x27;&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span&gt;&#x27;+title+&#x27;&lt;/span&gt;&lt;/button&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;div id=&quot;power-business-panel&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;power-business-tab-&#x27;+powerUI.business+&#x27;&quot;&gt;&lt;div class=&quot;pw-primary-tabs&quot; role=&quot;tablist&quot; aria-label=&quot;電力申請の表示切替&quot;&gt;&#x27;+tabs.map(([key,title])=&gt;&#x27;&lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;power-tab-&#x27;+key+&#x27;&quot; aria-controls=&quot;power-view&quot; aria-selected=&quot;&#x27;+(powerUI.tab===key)+&#x27;&quot; data-power-tab=&quot;&#x27;+key+&#x27;&quot;&gt;&#x27;+title+&#x27;&lt;/button&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;div class=&quot;pw-demo-note&quot;&gt;&lt;strong&gt;架空データ・デモ基準日 &#x27;+powerDemoDate+&#x27;&lt;/strong&gt;&lt;span&gt;下書きと保存内容は画面内のみ。再読み込みで初期化。サーバー保存・実際の部門間共有・外部送信は行いません。&lt;/span&gt;&lt;/div&gt;&lt;p id=&quot;power-message&quot; role=&quot;status&quot;&gt;&#x27;+escapeText(showEdits?feedback.message:&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;+(showEdits?powerErrorHTML(feedback):&#x27;&#x27;)+&#x27;&lt;div id=&quot;power-view&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;power-tab-&#x27;+powerUI.tab+&#x27;&quot;&gt;&#x27;+powerBusinessBodyHTML()+&#x27;&lt;/div&gt;&lt;/div&gt;&#x27;;
  departmentStandardize(q(&#x27;#power-workspace&#x27;));settingsRefreshIcons();powerRefreshLive();
  const rail=q(&#x27;.pw-business-selector&#x27;),active=rail.querySelector(&#x27;[aria-selected=true]&#x27;);
  const bounds=rail.getBoundingClientRect(),tabBounds=active.getBoundingClientRect();
@@ -2946,13 +2992,19 @@ function powerBusinessTabKey(e){
  e.preventDefault();powerUI.business=buttons[next].dataset.powerBusiness;renderPower();q(&#x27;#power-business-tab-&#x27;+powerUI.business).focus();
 }
 function powerRefreshLive(){
- qa(&#x27;[data-power-field]&#x27;).forEach(el=&gt;{
-  const p=powerProjects.find(p=&gt;p.id===el.dataset.project);if(!p)return;const d=powerWorking(p),key=el.dataset.powerField,na=powerNotApplicable(d,powerAllFields[key]),dirty=powerDirty(p,&#x27;v:&#x27;+key);
-  if(el.closest(&#x27;.pw-bulk-table&#x27;)){const f=powerBulkField(key);el.title=na?&#x27;対象外（登録値は保持）&#x27;:String(powerGetPath(d,&#x27;v:&#x27;+key)||f.label);}
-  el.disabled=!!na;el.classList.toggle(&#x27;is-dirty&#x27;,dirty);el.classList.toggle(&#x27;is-error&#x27;,powerUI.errors.some(e=&gt;e.project===p.id&amp;&amp;e.key===key));
-  const state=el.parentElement.querySelector(&#x27;[data-state-for=&quot;&#x27;+key+&#x27;&quot;]&#x27;);if(state)state.textContent=na?&#x27;対象外&#x27;:dirty?&#x27;未保存&#x27;:d.values[key]!==undefined&amp;&amp;d.values[key]!==&#x27;&#x27;?&#x27;入力済み&#x27;:&#x27;未入力&#x27;;
- });
- qa(&#x27;.pw-draft-count&#x27;).forEach(el=&gt;el.textContent=&#x27;変更項目 &#x27;+powerDraftCount(el.dataset.scope===&#x27;all&#x27;?undefined:[powerProjects[powerUI.selected].id])+&#x27;件（未保存）&#x27;);
+ const controls=qa(&#x27;[data-power-field]&#x27;);
+ if(controls.length){
+  const cases=new Map(powerInputProjects().map(p=&gt;[p.id,p])),working=new Map();
+  for(const el of controls){
+   const p=cases.get(el.dataset.project);if(!p)continue;
+   if(!working.has(p.id))working.set(p.id,powerWorking(p));
+   const d=working.get(p.id),key=el.dataset.powerField,na=powerNotApplicable(d,powerAllFields[key]),dirty=powerDirty(p,&#x27;v:&#x27;+key);
+   if(el.closest(&#x27;.pw-bulk-table&#x27;)){const f=powerBulkField(key);el.title=na?&#x27;対象外（登録値は保持）&#x27;:String(powerGetPath(d,&#x27;v:&#x27;+key)||f.label);}
+   el.disabled=!!na;el.classList.toggle(&#x27;is-dirty&#x27;,dirty);el.classList.toggle(&#x27;is-error&#x27;,powerEditFeedback(p).errors.some(e=&gt;e.project===p.id&amp;&amp;e.key===key));
+   const state=el.parentElement.querySelector(&#x27;[data-state-for=&quot;&#x27;+key+&#x27;&quot;]&#x27;);if(state)state.textContent=na?&#x27;対象外&#x27;:dirty?&#x27;未保存&#x27;:d.values[key]!==undefined&amp;&amp;d.values[key]!==&#x27;&#x27;?&#x27;入力済み&#x27;:&#x27;未入力&#x27;;
+  }
+ }
+ qa(&#x27;.pw-draft-count&#x27;).forEach(el=&gt;el.textContent=&#x27;変更項目 &#x27;+powerDisplayedDraftCount(el.dataset.scope)+&#x27;件（未保存）&#x27;);
  if(powerUI.tab===&#x27;detail&#x27;){
   const d=powerWorking(powerProjects[powerUI.selected]),forecast=q(&#x27;#power-forecast-result&#x27;);if(forecast){const f=powerForecast(d);forecast.innerHTML=&#x27;&lt;strong&gt;&#x27;+escapeText(f.date||&#x27;算出に必要な日付が未登録&#x27;)+&#x27;&lt;/strong&gt;&lt;br&gt;&#x27;+escapeText(f.basis)+&#x27;&lt;br&gt;&#x27;+escapeText(f.detail);}
   const point=q(&#x27;#power-point-match&#x27;);if(point){const wrapper=document.createElement(&#x27;div&#x27;);wrapper.innerHTML=powerPointHTML(d);point.replaceWith(wrapper.firstElementChild);}
@@ -2962,42 +3014,63 @@ function powerRefreshLive(){
  }
 }
 function powerValidateProjects(ids,fields=Object.values(powerAllFields)){
- const errors=[];
- for(const id of ids){if(!powerDraftCount([id]))continue;const p=powerProjects.find(p=&gt;p.id===id),d=powerWorking(p);
+ return powerValidateCases(ids.map(id=&gt;powerProjects.find(p=&gt;p.id===id)),fields);
+}
+function powerValidateCases(cases,fields=Object.values(powerAllFields)){
+ const errors=[],bulk=powerIsBatteryInput()||powerIsSolarStageInput();
+ for(const p of cases){
+  if(!p||!powerDraftCount([p.id],powerEditStore(p)))continue;
+  const {id}=p,d=powerWorking(p),{badInputs}=powerEditStore(p);
   if(powerDirty(p,&#x27;case:name&#x27;)&amp;&amp;!powerBulkCaseValue(p,&#x27;name&#x27;))errors.push({project:id,key:&#x27;name&#x27;,label:&#x27;案件名称&#x27;,message:&#x27;案件名称を入力してください。&#x27;});
   for(const f of fields){
    if(!powerApplies(d,f.key))continue;
-   const value=d.values[f.key]??&#x27;&#x27;,invalid=powerBadInputs[id+&#x27;:&#x27;+f.key];let message=&#x27;&#x27;;
-   if(powerIsBatteryInput()&amp;&amp;!invalid&amp;&amp;!powerDirty(p,&#x27;v:&#x27;+f.key))continue;
+   const value=d.values[f.key]??&#x27;&#x27;,invalid=badInputs[id+&#x27;:&#x27;+f.key];let message=&#x27;&#x27;;
+   if(bulk&amp;&amp;!invalid&amp;&amp;!powerDirty(p,&#x27;v:&#x27;+f.key))continue;
    if(invalid)message=&#x27;数値の入力形式を確認してください。&#x27;;
    else if(value!==&#x27;&#x27;&amp;&amp;[&#x27;integer&#x27;,&#x27;number&#x27;].includes(f.type)&amp;&amp;(!Number.isFinite(Number(value))||Number(value)&lt;0))message=&#x27;0以上の数値を入力してください。&#x27;;
    else if(value!==&#x27;&#x27;&amp;&amp;powerBulkYen.includes(f.key)&amp;&amp;typeof value===&#x27;number&#x27;&amp;&amp;!Number.isSafeInteger(value))message=&#x27;円単位の整数を入力してください。&#x27;;
    else if(value!==&#x27;&#x27;&amp;&amp;f.type===&#x27;integer&#x27;&amp;&amp;!Number.isInteger(Number(value)))message=&#x27;整数を入力してください。&#x27;;
    else if(value!==&#x27;&#x27;&amp;&amp;f.type===&#x27;date&#x27;&amp;&amp;(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(Date.parse(value))||new Date(value).toISOString().slice(0,10)!==value))message=&#x27;有効な日付を入力してください。&#x27;;
-   if(message)errors.push({project:id,key:f.key,label:powerIsBatteryInput()?powerBulkField(f.key).label:f.label,message});
+   if(message)errors.push({project:id,key:f.key,label:bulk?powerBulkField(f.key).label:f.label,message});
   }
  }
  return errors;
 }
 function powerSave(ids){
  powerUI.errors=powerValidateProjects(ids);if(powerUI.errors.length){powerUI.message=&#x27;入力エラーを修正してください。無関係な変更も下書きに保持しています。&#x27;;renderPower();return false;}
- let count=0;
- for(const id of ids){const patches=powerDrafts[id]||{};if(!Object.keys(patches).length)continue;const p=powerProjects.find(p=&gt;p.id===id),old=powerRecord(p),next=powerWorking(p);count+=Object.keys(patches).length;
-  for(const key of [&#x27;13&#x27;,&#x27;28&#x27;,&#x27;47&#x27;])if(Object.hasOwn(patches,&#x27;v:&#x27;+key))powerLog(next,powerAllFields[key].label+&#x27;：&#x27;+(old.values[key]||&#x27;未登録&#x27;)+&#x27; → &#x27;+(next.values[key]||&#x27;未登録&#x27;));
-  for(const path of Object.keys(patches)){if(path.startsWith(&#x27;v:&#x27;)&amp;&amp;![&#x27;13&#x27;,&#x27;28&#x27;,&#x27;47&#x27;].includes(path.slice(2))){const key=path.slice(2);powerLog(next,(powerAllFields[key]?.label||key)+&#x27;：&#x27;+(old.values[key]||&#x27;未登録&#x27;)+&#x27; → &#x27;+(next.values[key]||&#x27;未登録&#x27;));}if(path===&#x27;tasks&#x27;)powerLog(next,&#x27;タスク・期限・完了状態を更新（&#x27;+next.tasks.length+&#x27;件）&#x27;);if(path===&#x27;qb&#x27;)powerLog(next,&#x27;キュービクル明細を更新（&#x27;+next.qb.length+&#x27;行）&#x27;);if(path.startsWith(&#x27;na:&#x27;))powerLog(next,&#x27;対象外の仮設定を更新：&#x27;+path.slice(3));}
-  for(const path of Object.keys(patches))if(path.startsWith(&#x27;file:&#x27;))powerLog(next,&#x27;添付名を画面内で保持：&#x27;+patches[path]+&#x27;（ファイル本体未送信）&#x27;);
-  for(const [path,value] of Object.entries(patches)){
-   if(!path.startsWith(&#x27;case:&#x27;))continue;
-   const key=path.slice(5),before=powerBulkCaseValue(p,key,false);
-   if(key===&#x27;mainOwner&#x27;)p.mainOwner=value;
-   else lifecycleTargets(p).find(f=&gt;f.key===key).set(value);
-   powerLog(next,powerBulkCaseFields[key].label+&#x27;：&#x27;+(before||&#x27;未登録&#x27;)+&#x27; → &#x27;+(value||&#x27;未登録&#x27;));
-  }
-  powerLog(next,Object.keys(patches).length+&#x27;項目の下書きを画面内で保存&#x27;);powerData[id]=next;if(batteryCaseMap[id])batteryCaseMap[id].power=next;delete powerDrafts[id];for(const key of Object.keys(powerBadInputs))if(key.startsWith(id+&#x27;:&#x27;))delete powerBadInputs[key];powerUpdateForecast(p);
- }
+ const count=ids.reduce((total,id)=&gt;total+powerCommitDrafts(powerProjects.find(p=&gt;p.id===id)),0);
  powerUI.message=count+&#x27;項目を画面内で保存しました。3タブに反映済み。再読み込みで元に戻ります。&#x27;;renderPower();return true;
 }
-function powerCancel(ids){ids.forEach(id=&gt;{delete powerDrafts[id];for(const key of Object.keys(powerBadInputs))if(key.startsWith(id+&#x27;:&#x27;))delete powerBadInputs[key];});powerUI.errors=powerUI.errors.filter(e=&gt;!ids.includes(e.project));powerUI.message=&#x27;対象の未保存変更を取り消しました。保存済みデータは保持しています。&#x27;;renderPower();}
+function powerCommitDrafts(p){
+ const {id}=p,patches=powerEditStore(p).drafts[id]||{},count=Object.keys(patches).length;
+ if(!count)return 0;
+ const old=powerRecord(p),next=powerWorking(p);
+ for(const key of [&#x27;13&#x27;,&#x27;28&#x27;,&#x27;47&#x27;])if(Object.hasOwn(patches,&#x27;v:&#x27;+key))powerLog(next,powerAllFields[key].label+&#x27;：&#x27;+(old.values[key]||&#x27;未登録&#x27;)+&#x27; → &#x27;+(next.values[key]||&#x27;未登録&#x27;));
+ for(const path of Object.keys(patches)){if(path.startsWith(&#x27;v:&#x27;)&amp;&amp;![&#x27;13&#x27;,&#x27;28&#x27;,&#x27;47&#x27;].includes(path.slice(2))){const key=path.slice(2);powerLog(next,(powerAllFields[key]?.label||key)+&#x27;：&#x27;+(old.values[key]||&#x27;未登録&#x27;)+&#x27; → &#x27;+(next.values[key]||&#x27;未登録&#x27;));}if(path===&#x27;tasks&#x27;)powerLog(next,&#x27;タスク・期限・完了状態を更新（&#x27;+next.tasks.length+&#x27;件）&#x27;);if(path===&#x27;qb&#x27;)powerLog(next,&#x27;キュービクル明細を更新（&#x27;+next.qb.length+&#x27;行）&#x27;);if(path.startsWith(&#x27;na:&#x27;))powerLog(next,&#x27;対象外の仮設定を更新：&#x27;+path.slice(3));}
+ for(const path of Object.keys(patches))if(path.startsWith(&#x27;file:&#x27;))powerLog(next,&#x27;添付名を画面内で保持：&#x27;+patches[path]+&#x27;（ファイル本体未送信）&#x27;);
+ for(const [path,value] of Object.entries(patches)){
+  if(!path.startsWith(&#x27;case:&#x27;))continue;
+  const key=path.slice(5),before=powerBulkCaseValue(p,key,false);
+  if(key===&#x27;mainOwner&#x27;)p.mainOwner=value;
+  else lifecycleTargets(p).find(f=&gt;f.key===key).set(value);
+  powerLog(next,powerBulkCaseFields[key].label+&#x27;：&#x27;+(before||&#x27;未登録&#x27;)+&#x27; → &#x27;+(value||&#x27;未登録&#x27;));
+ }
+ powerLog(next,count+&#x27;項目の下書きを画面内で保存&#x27;);
+ if(p.businessId===&#x27;battery&#x27;){
+  p.power=next;
+  powerData[id]=next;
+  powerUpdateForecast(p);
+ }else (p.power||={}).solarStages=next;
+ powerDiscardDrafts(p);
+ return count;
+}
+function powerDiscardDrafts(p){
+ const {drafts,badInputs}=powerEditStore(p);
+ delete drafts[p.id];
+ for(const key of Object.keys(badInputs))if(key.startsWith(p.id+&#x27;:&#x27;))delete badInputs[key];
+}
+const powerCancelMessage=&#x27;対象の未保存変更を取り消しました。保存済みデータは保持しています。&#x27;;
+function powerCancel(ids){powerProjects.filter(p=&gt;ids.includes(p.id)).forEach(powerDiscardDrafts);powerUI.errors=powerUI.errors.filter(e=&gt;!ids.includes(e.project));powerUI.message=powerCancelMessage;renderPower();}
 function powerOpenDetail(index,section=&#x27;basic&#x27;,key=&#x27;&#x27;){
  powerUI.business=&#x27;battery&#x27;;powerUI.selected=index;powerUI.tab=&#x27;detail&#x27;;const id=powerProjects[index].id;powerUI.open[id]||={basic:true};powerUI.open[id][section]=true;renderPower();const node=q(&#x27;#power-section-&#x27;+section);if(node){node.scrollIntoView({block:&#x27;start&#x27;});const input=key&amp;&amp;q(&#x27;#power-value-&#x27;+key);if(input&amp;&amp;!input.disabled)input.focus({preventScroll:true});}
 }
@@ -3031,9 +3104,9 @@ function powerHandleInput(e){
   powerRefreshLive();return true;
  }
  if(el.dataset.powerField!==undefined){
-  const p=powerProjects.find(p=&gt;p.id===el.dataset.project),key=el.dataset.powerField,bulk=!!el.closest(&#x27;#power-bulk-scroll&#x27;);
-  if(el.disabled)return true;
-  powerBadInputs[p.id+&#x27;:&#x27;+key]=el.validity.badInput;
+  const p=powerInputProjects().find(p=&gt;p.id===el.dataset.project),key=el.dataset.powerField,bulk=!!el.closest(&#x27;#power-bulk-scroll&#x27;);
+  if(!p||el.disabled)return true;
+  powerEditStore(p).badInputs[p.id+&#x27;:&#x27;+key]=el.validity.badInput;
   let value=el.value;
   if(bulk&amp;&amp;powerBulkYen.includes(key)&amp;&amp;value!==&#x27;&#x27;)value=Number(value);
   if(bulk&amp;&amp;key===&#x27;brokers&#x27;)value=[...new Set(value.split(&#x27;\n&#x27;).map(s=&gt;s.trim()).filter(Boolean))];
@@ -3052,7 +3125,7 @@ function powerHandleChange(e){
  if(el.id===&#x27;power-bulk-stage&#x27;){powerUI.bulkStage=el.value;renderPower();return true;}
  if(el.id===&#x27;power-detail-case&#x27;){powerUI.selected=Number(el.value);powerUI.reconnect=null;renderPower();return true;}
  if(el.dataset.powerField!==undefined||el.dataset.powerCaseField||el.id===&#x27;power-memo&#x27;)return powerHandleInput(e);
- const p=powerProjects.find(p=&gt;p.id===el.dataset.project)||powerProjects[powerUI.selected],d=powerWorking(p);
+ const p=powerInputProjects().find(p=&gt;p.id===el.dataset.project)||powerProjects[powerUI.selected],d=powerWorking(p);
  if(el.dataset.powerScope!==undefined){powerSetDraft(p,&#x27;na:section_&#x27;+el.dataset.powerScope,el.checked);powerRefreshLive();return true;}
  if(el.dataset.powerNa!==undefined){powerSetDraft(p,&#x27;na:&#x27;+el.dataset.powerNa,el.checked);if(el.closest(&#x27;#power-bulk-scroll&#x27;)){renderPower();q(&#x27;#power-bulk-scroll [data-power-na=&quot;&#x27;+el.dataset.powerNa+&#x27;&quot;][data-project=&quot;&#x27;+p.id+&#x27;&quot;]&#x27;)?.focus({preventScroll:true});}else powerRefreshLive();return true;}
  if(el.dataset.powerFile){const file=el.files&amp;&amp;el.files[0];if(file){powerSetDraft(p,&#x27;file:&#x27;+el.dataset.powerFile,file.name);powerUI.message=&#x27;ファイル名を下書きに追加しました。本体のアップロード・サーバー保存は行いません。&#x27;;renderPower();}return true;}
@@ -3063,6 +3136,13 @@ function powerHandleChange(e){
 }
 function powerHandleClick(b){
  if(!b.closest(&#x27;#power-demo-main&#x27;))return false;
+ if(powerIsSolarStageInput()&amp;&amp;[&#x27;saveAll&#x27;,&#x27;cancelAll&#x27;].includes(b.dataset.powerAction)){
+  if(!lifecycleState.busy){
+   if(b.dataset.powerAction===&#x27;saveAll&#x27;)solarStageSave();
+   else solarStageCancel();
+  }
+  return true;
+ }
  const p=powerProjects[powerUI.selected],d=powerWorking(p);
  if(b.dataset.powerBusiness){powerUI.business=b.dataset.powerBusiness;renderPower();return true;}
  if(b.dataset.powerTab){powerUI.tab=b.dataset.powerTab;renderPower();return true;}
@@ -3982,14 +4062,14 @@ const lifecycleAllDepartments=homeDepartments.filter(([d])=&gt;d!==&#x27;power&#
 function lifecycleSnapshot(){return {schema:1,cases:lifecycleClone(lifecycleSources()),batteryStores:Object.fromEntries(Object.entries(batteryDepartmentStores).map(([d,s])=&gt;[d,lifecycleClone(s.records)])),departmentStores:Object.fromEntries(Object.entries(departmentStores).map(([d,s])=&gt;[d,lifecycleClone(s.records)])),legalData:lifecycleClone(legalData),salesRecords:lifecycleClone(departmentSalesRecords),requests:lifecycleClone(requests),approvals:[...approvalRecords.values()].map(r=&gt;{const {source,busy,...data}=r;return lifecycleClone(data);})};}
 function lifecycleApprovalRestore(saved){for(const row of saved||[]){const r=approvalRecords.get(row.internalId);if(r)Object.assign(r,lifecycleClone(row),{busy:false});}}
 function lifecycleRegisterApproval(s){const ref=noticeCenter.registerCase(s.businessId,s);if(s.maintenanceOnly)return null;const r={internalId:ref.internalId,source:s,businesses:[s.businessId],state:&#x27;unsubmitted&#x27;,history:[],registeredAt:&#x27;&#x27;,returnReason:&#x27;&#x27;,returnDepartment:&#x27;&#x27;,correctedAt:&#x27;&#x27;,busy:false};approvalRecords.set(ref.internalId,r);if(s.businessId===&#x27;battery&#x27;)approvalInstallPowerAccessor(s);return r;}
-function lifecycleDraftState(){return {battery:Object.fromEntries(Object.entries(batteryDepartmentStores).map(([d,s])=&gt;[d,lifecycleClone({drafts:s.drafts,baselines:s.baselines,bad:s.bad})])),departments:Object.fromEntries(Object.entries(departmentStores).map(([d,s])=&gt;[d,lifecycleClone({drafts:s.drafts,baselines:s.baselines,bad:s.bad})])),powerStores:Object.fromEntries(Object.entries(powerBusinessStores).map(([b,s])=&gt;[b,lifecycleClone(s.drafts)])),power:lifecycleClone(powerDrafts),powerBad:lifecycleClone(powerBadInputs),sales:lifecycleClone(salesDrafts),salesBase:lifecycleClone(salesBaselines)};}
+function lifecycleDraftState(){return {battery:Object.fromEntries(Object.entries(batteryDepartmentStores).map(([d,s])=&gt;[d,lifecycleClone({drafts:s.drafts,baselines:s.baselines,bad:s.bad})])),departments:Object.fromEntries(Object.entries(departmentStores).map(([d,s])=&gt;[d,lifecycleClone({drafts:s.drafts,baselines:s.baselines,bad:s.bad})])),powerStores:Object.fromEntries(Object.entries(powerBusinessStores).map(([b,s])=&gt;[b,lifecycleClone(s.drafts)])),power:lifecycleClone(powerDrafts),powerBad:lifecycleClone(powerBadInputs),solarStages:lifecycleClone(solarStageStore),sales:lifecycleClone(salesDrafts),salesBase:lifecycleClone(salesBaselines)};}
 function lifecycleReplace(target,saved){for(const k of Object.keys(target))delete target[k];Object.assign(target,lifecycleClone(saved||{}));}
 function lifecycleRollback(snapshot,drafts){const ids=new Set(snapshot.cases.map(c=&gt;c.internalId));for(const s of lifecycleSources().filter(c=&gt;!ids.has(c.internalId))){for(const array of [batteryCases,projects,maintenanceOnlyCases]){const i=array.indexOf(s);if(i&gt;=0)array.splice(i,1);}delete batteryCaseMap[s.id];delete powerData[s.id];delete salesMembership[s.id];noticeCenter.unregisterCase(s);approvalRecords.delete(s.internalId);}
  for(const saved of snapshot.cases){const s=lifecycleSources().find(c=&gt;c.internalId===saved.internalId);if(s){lifecyclePrune(s,saved);for(const k of Object.keys(s))if(!Object.hasOwn(saved,k))delete s[k];}}
  for(const [d,s] of Object.entries(batteryDepartmentStores)){s.records=s.records.filter(r=&gt;snapshot.batteryStores[d]?.some(x=&gt;x.id===r.id));}
  for(const [d,s] of Object.entries(departmentStores)){s.records=s.records.filter(r=&gt;snapshot.departmentStores[d]?.some(x=&gt;x.id===r.id));}
  lifecycleRestore(snapshot);lifecycleApprovalRestore(snapshot.approvals);for(const s of batteryCases)approvalInstallPowerAccessor(s);
- for(const [d,v] of Object.entries(drafts.battery))Object.assign(batteryDepartmentStores[d],v);for(const [d,v] of Object.entries(drafts.departments))Object.assign(departmentStores[d],v);for(const [b,v] of Object.entries(drafts.powerStores))lifecycleReplace(powerBusinessStores[b].drafts,v);lifecycleReplace(powerDrafts,drafts.power);lifecycleReplace(powerBadInputs,drafts.powerBad);lifecycleReplace(salesDrafts,drafts.sales);lifecycleReplace(salesBaselines,drafts.salesBase);approvalUsedNumbers.clear();for(const s of lifecycleSources())if(/^P-\d{5}$/.test(s.formalNumber||s.baseNumber||s.id))approvalUsedNumbers.add(s.formalNumber||s.baseNumber||s.id);
+ for(const [d,v] of Object.entries(drafts.battery))Object.assign(batteryDepartmentStores[d],v);for(const [d,v] of Object.entries(drafts.departments))Object.assign(departmentStores[d],v);for(const [b,v] of Object.entries(drafts.powerStores))lifecycleReplace(powerBusinessStores[b].drafts,v);lifecycleReplace(powerDrafts,drafts.power);lifecycleReplace(powerBadInputs,drafts.powerBad);lifecycleReplace(solarStageStore.drafts,drafts.solarStages.drafts);lifecycleReplace(solarStageStore.badInputs,drafts.solarStages.badInputs);lifecycleReplace(salesDrafts,drafts.sales);lifecycleReplace(salesBaselines,drafts.salesBase);approvalUsedNumbers.clear();for(const s of lifecycleSources())if(/^P-\d{5}$/.test(s.formalNumber||s.baseNumber||s.id))approvalUsedNumbers.add(s.formalNumber||s.baseNumber||s.id);
 }
 const lifecyclePending=new Map();window.addEventListener(&#x27;message&#x27;,e=&gt;{const m=e.data;if(e.source!==parent||m?.type!==&#x27;ecokaku-case-ack&#x27;||m.token!==lifecycleBoot.token)return;const done=lifecyclePending.get(m.transaction);if(done){lifecyclePending.delete(m.transaction);done(m);}});
 function lifecyclePersist(snapshot){return new Promise((resolve,reject)=&gt;{if(lifecycleBoot.error){reject(new Error(lifecycleBoot.error));return;}const transaction=crypto.randomUUID(),message={type:&#x27;ecokaku-case-commit&#x27;,token:lifecycleBoot.token,transaction,expectedSequence:lifecycleState.sequence,snapshot};let attempts=0;const send=()=&gt;{parent.postMessage(message,&#x27;*&#x27;);};const timer=setInterval(()=&gt;{if(++attempts&lt;3)send();else{clearInterval(timer);lifecyclePending.delete(transaction);lifecycleState.uncertain=true;reject(new Error(&#x27;保存結果を確認できません。二重登録を防ぐため、再読み込みして保存結果を確認してください。&#x27;));}},2500);lifecyclePending.set(transaction,m=&gt;{clearInterval(timer);if(m.ok){lifecycleState.sequence=m.sequence;resolve();}else reject(new Error(m.error));});send();});}
@@ -4021,7 +4101,7 @@ function lifecycleNormalize(v){return String(v||&#x27;&#x27;).normalize(&#x27;NF
 function lifecycleCandidateSources(){const name=lifecycleNormalize(q(&#x27;#lc-name&#x27;).value),city=lifecycleNormalize(q(&#x27;#lc-city&#x27;).value),address=lifecycleNormalize(q(&#x27;#lc-prefecture&#x27;).value+q(&#x27;#lc-city&#x27;).value+q(&#x27;#lc-street&#x27;).value);return lifecycleSources().filter(s=&gt;{const n=lifecycleNormalize(s.name),a=lifecycleNormalize(s.common?.address||s.address);return name.length&gt;=2&amp;&amp;(n.includes(name)||name.includes(n)&amp;&amp;n.length&gt;=2)||city.length&gt;=2&amp;&amp;a&amp;&amp;(a.includes(address)||address.includes(a));});}
 function lifecycleCandidates(){const found=lifecycleCandidateSources();q(&#x27;#lc-candidates&#x27;).innerHTML=found.length?&#x27;&lt;strong&gt;既存案件の候補（&#x27;+found.length+&#x27;件）&lt;/strong&gt;&#x27;+found.map(s=&gt;&#x27;&lt;div class=&quot;lc-candidate&quot;&gt;&lt;span&gt;&#x27;+lifecycleEsc(approvalNumber(s)+&#x27; ／ &#x27;+s.name)+&#x27;&lt;br&gt;&#x27;+lifecycleEsc(s.common?.address||&#x27;所在地未登録&#x27;)+&#x27; ／ &#x27;+departmentBusinesses[lifecycleBusiness(s)].label+&#x27;&lt;/span&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-lc-existing=&quot;&#x27;+s.internalId+&#x27;&quot;&gt;既存案件を開く&lt;/button&gt;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;label&gt;&lt;input type=&quot;checkbox&quot; id=&quot;lc-separate&quot;&gt;候補を確認し、別案件として起案します&lt;/label&gt;&#x27;:&#x27;既存案件候補はありません。&#x27;;}
 function lifecycleNewSource(v,number){const id=&#x27;case-&#x27;+crypto.randomUUID(),address=v.prefecture+v.city+(v.street?&#x27; &#x27;+v.street:&#x27;&#x27;),departments={};for(const d of lifecycleAllDepartments){const config=v.business===&#x27;battery&#x27;?batteryDepartmentDefinitions[d]:departmentConfigs[d],fields=Object.assign({},...Object.values(config.groups).map(g=&gt;g.fields));departments[d]=Object.fromEntries(Object.keys(fields).map(k=&gt;[k,&#x27;&#x27;]));Object.assign(departments[d],{owner:v.owner,status:d===&#x27;realestate&#x27;?&#x27;調査前&#x27;:(fields.status?.options?.[0]||&#x27;未着手&#x27;),next:&#x27;&#x27;,due:&#x27;&#x27;});}const s={id,internalId:id,baseNumber:number,businessId:v.business,lifecycleManaged:true,maintenanceSchemaVersion:1,revision:0,changeHistory:[],previousNumbers:[],name:v.name,mainOwner:v.owner,customer:&#x27;&#x27;,common:{address,grid:&#x27;&#x27;,ownership:&#x27;&#x27;},locationParts:{prefecture:v.prefecture,city:v.city,street:v.street},createdAt:approvalNow(),createdBy:approvalUser().name,origin:lifecycleState.origin,memo:v.memo,relatedFiles:v.files,phase:&#x27;起案&#x27;,powerConfirmedAt:&#x27;&#x27;,formalApprovedAt:&#x27;&#x27;,departments,contracts:[],assets:[],records:{inspections:[],incidents:[]},power:{values:{&#x27;7&#x27;:v.name,&#x27;追加1&#x27;:address,owner:v.owner,kind:v.business===&#x27;battery&#x27;?&#x27;蓄電池&#x27;:&#x27;&#x27;,brokers:v.broker,commonStatus:&#x27;対応中&#x27;,commonDue:&#x27;&#x27;,forecastPhase:&#x27;connection&#x27;,burdenBase:&#x27;planned&#x27;},accounting:{},qb:[],files:{},tasks:[],memo:&#x27;&#x27;,history:[],forecastHistory:[],archives:[],round:1,nextTask:1,na:{},message:&#x27;&#x27;},stage:&#x27;未着手&#x27;,next:&#x27;&#x27;,contract:&#x27;&#x27;,manage:&#x27;&#x27;,date:&#x27;&#x27;,equipment:0,land:0,maintenance:0,completion:&#x27;&#x27;,inspection:&#x27;&#x27;,handover:&#x27;&#x27;};if(v.business===&#x27;battery&#x27;)s.contracts=[&#x27;SALE&#x27;,&#x27;LAND&#x27;,&#x27;MAINTENANCE&#x27;].map((suffix,i)=&gt;({id:id+&#x27;-&#x27;+suffix,kind:[&#x27;設備販売契約&#x27;,&#x27;土地売買契約&#x27;,&#x27;保守契約&#x27;][i],number:&#x27;&#x27;,state:&#x27;未締結&#x27;,review:&#x27;未確認&#x27;,approval:&#x27;未申請&#x27;,signedDate:&#x27;&#x27;,amount:&#x27;&#x27;}));return s;}
-function lifecycleCurrentDrafts(s){return Object.values(powerBusinessStores).some(st=&gt;Object.keys(st.drafts[s.id]||{}).length)||Object.keys(powerDrafts[s.id]||{}).length||Object.keys(salesDrafts[s.id]||{}).length||[...Object.values(batteryDepartmentStores),...Object.values(departmentStores)].some(st=&gt;Object.keys(st.drafts[s.id]||{}).length);}
+function lifecycleCurrentDrafts(s){return lifecycleBusiness(s)===&#x27;solar&#x27;&amp;&amp;powerDraftCount([s.id],solarStageStore)&gt;0||Object.values(powerBusinessStores).some(st=&gt;Object.keys(st.drafts[s.id]||{}).length)||Object.keys(powerDrafts[s.id]||{}).length||Object.keys(salesDrafts[s.id]||{}).length||[...Object.values(batteryDepartmentStores),...Object.values(departmentStores)].some(st=&gt;Object.keys(st.drafts[s.id]||{}).length);}
 function lifecycleOpenCase(s,d){const b=lifecycleBusiness(s);if(d===&#x27;power&#x27;){showPage(&#x27;power&#x27;);powerUI.business=b;powerUI.tab=&#x27;detail&#x27;;if(b===&#x27;battery&#x27;)powerOpenDetail(powerProjects.indexOf(s),&#x27;basic&#x27;);else{lifecycleState.powerSelected=s.internalId;renderPower();}}else if(d===&#x27;sales&#x27;&amp;&amp;b!==&#x27;battery&#x27;){showPage(&#x27;sales&#x27;);salesUI.business=b;salesOpen(s.id);}else{departmentState(d).business=b;showPage(d);departmentOpen(d,s.id);}lifecycleSaveLabels();}
 function lifecycleTargets(s){const targets=[{key:&#x27;name&#x27;,label:&#x27;共通案件名&#x27;,type:&#x27;text&#x27;,get:()=&gt;s.name,set:v=&gt;{s.name=v;}},{key:&#x27;address&#x27;,label:&#x27;共通所在地&#x27;,type:&#x27;text&#x27;,get:()=&gt;s.common?.address||&#x27;&#x27;,set:v=&gt;{s.common||={};s.common.address=v;if(s.locationParts)s.locationParts=null;}}];if(lifecycleBusiness(s)===&#x27;battery&#x27;)for(const [k,label] of [[&#x27;14&#x27;,&#x27;申請出力（kW）&#x27;],[&#x27;15&#x27;,&#x27;定格蓄電容量（kWh）&#x27;]])targets.push({key:&#x27;power&#x27;+k,label,type:&#x27;number&#x27;,get:()=&gt;s.power.values[k]||&#x27;&#x27;,set:v=&gt;{s.power.values[k]=v;powerUpdateForecast(s,false);}});for(const c of s.contracts||[])for(const [k,label,type] of [[&#x27;number&#x27;,&#x27;契約番号&#x27;,&#x27;text&#x27;],[&#x27;amount&#x27;,&#x27;契約金額&#x27;,&#x27;number&#x27;]])targets.push({key:c.id+&#x27;:&#x27;+k,label:c.kind+&#x27;：&#x27;+label,type,integer:k===&#x27;amount&#x27;,get:()=&gt;c[k]??&#x27;&#x27;,set:v=&gt;{c[k]=type===&#x27;number&#x27;?Number(v):v;}});if(!s.contracts?.length&amp;&amp;Object.hasOwn(s,&#x27;contract&#x27;))targets.push({key:&#x27;contract&#x27;,label:&#x27;販売契約番号&#x27;,type:&#x27;text&#x27;,get:()=&gt;s.contract,set:v=&gt;{s.contract=v;}});return targets;}
 function lifecycleBranch(s){return lifecycleBaseNumber(s)+&#x27;-&#x27;+String((s.revision||0)+1).padStart(2,&#x27;0&#x27;);}
@@ -5341,9 +5421,36 @@ const solarFields={
  ]
 };
 const solarSectionLabels={new:&#x27;基本情報・設備（新設）&#x27;,existing:&#x27;基本情報・設備（既設）&#x27;};
-let solarSection=&#x27;new&#x27;,solarEditor=null;
+let solarSection=&#x27;new&#x27;,solarEditor=null,solarSearchDraft={};
 const solarSources=()=&gt;lifecycleSources().filter(s=&gt;lifecycleBusiness(s)===&#x27;solar&#x27;);
-const solarAddress=s=&gt;s.common?.address||s.address||s.power?.values?.[&#x27;追加1&#x27;]||&#x27;&#x27;;
+const solarAddress=s=&gt;s.common?.address??s.address??s.power?.values?.[&#x27;追加1&#x27;]??&#x27;&#x27;;
+const solarCertificationId=s=&gt;s.power?.solarCertificationId??&#x27;&#x27;;
+const solarIdentity=s=&gt;({name:s.name,address:solarAddress(s),certificationId:solarCertificationId(s)});
+function solarSetIdentity(s,{name,address}){
+ s.name=name;
+ if(solarAddress(s)!==address)s.locationParts=null;
+ (s.common||={}).address=address;
+}
+function solarRecordCertification(power,before,after,at=&#x27;&#x27;){
+ if(lifecycleNormalize(before)===lifecycleNormalize(after))return;
+ (power.solarCertificationHistory||=[]).unshift({before,after,at});
+}
+function solarRestoreSharedFields(s){
+ const p=s.power,n=p?.solarNew,e=p?.solarExisting;
+ if(!n&amp;&amp;!e)return;
+ // Earlier snapshots saved shared fields twice. The latest saved sheet owns any conflicting value.
+ const latest=p.history?.find(h=&gt;Object.values(solarSectionLabels).some(label=&gt;h.text===label+&#x27;を保存&#x27;));
+ const existingLast=latest?.text!==solarSectionLabels.new+&#x27;を保存&#x27;;
+ if(existingLast&amp;&amp;e)solarSetIdentity(s,{name:e.name??s.name,address:e.address??solarAddress(s)});
+ if(!Object.hasOwn(p,&#x27;solarCertificationId&#x27;)){
+  const [current,previous]=existingLast?[e,n]:[n,e];
+  p.solarCertificationId=current?.certificationId??previous?.certificationId??&#x27;&#x27;;
+  if(previous?.certificationId!==undefined)solarRecordCertification(p,previous.certificationId,p.solarCertificationId);
+ }
+ if(n)delete n.certificationId;
+ if(e){delete e.name;delete e.address;delete e.certificationId;}
+}
+for(const s of solarSources())solarRestoreSharedFields(s);
 const solarCertificationField=[&#x27;certificationId&#x27;,&#x27;設備認定ID&#x27;];
 const solarOptions=choices=&gt;choices.map(choice=&gt;Array.isArray(choice)?choice:[choice,choice||&#x27;未登録&#x27;]);
 const solarOpenButton=(s,label,mode=&#x27;&#x27;)=&gt;&#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-solar-open=&quot;&#x27;+lifecycleEsc(s.internalId)+&#x27;&quot; data-solar-mode=&quot;&#x27;+mode+&#x27;&quot;&gt;&#x27;+label+&#x27;&lt;/button&gt;&#x27;;
@@ -5353,11 +5460,12 @@ function solarSaved(s,section){
  const p=s.power,v=p?.values,intake=pinSaved(s);
  if(section===&#x27;existing&#x27;){
   const applicationType=p?.solarNew?.applicationType;
-  return p?.solarExisting||{name:s.name,address:solarAddress(s),certificationId:p?.solarNew?.certificationId,
-   applicationType:solarApplicationTypes.includes(applicationType)?applicationType:&#x27;&#x27;,equipmentType:p?.solarNew?.equipmentType};
+  const equipment=p?.solarExisting||{applicationType:solarApplicationTypes.includes(applicationType)?applicationType:&#x27;&#x27;,
+   equipmentType:p?.solarNew?.equipmentType};
+  return {...equipment,...solarIdentity(s)};
  }
- return {...intake,...p?.solarNew,caseType:intake.caseType||p?.solarNew?.caseType||&#x27;&#x27;,name:s.name,
-  address:solarAddress(s),owner:s.mainOwner||v?.owner||&#x27;&#x27;,land:intake.landDesignationOther||&#x27;&#x27;,
+ return {...intake,...p?.solarNew,...solarIdentity(s),caseType:intake.caseType||p?.solarNew?.caseType||&#x27;&#x27;,
+  owner:s.mainOwner||v?.owner||&#x27;&#x27;,land:intake.landDesignationOther||&#x27;&#x27;,
   broker:Array.isArray(v?.brokers)?v.brokers.join(&#x27;、&#x27;):v?.brokers||&#x27;&#x27;};
 }
 function solarMatchText(value){
@@ -5378,17 +5486,13 @@ function solarSimilar(a,b){
  const left=pairs(first),right=pairs(second);
  return 2*[...left].filter(pair=&gt;right.has(pair)).length/(left.size+right.size)&gt;=0.65;
 }
-function solarCertificationIds(s){
- return [s.power?.solarNew?.certificationId,s.power?.solarExisting?.certificationId].map(lifecycleNormalize).filter(Boolean);
-}
 function solarDuplicates(values,source){
  const certificationId=lifecycleNormalize(values.certificationId),exact=[],similar=[];
  for(const s of solarSources()){
   if(s.internalId===source?.internalId)continue;
-  const existing=s.power?.solarExisting,submitted=s.power?.values;
-  if(certificationId&amp;&amp;solarCertificationIds(s).includes(certificationId))exact.push(s);
-  else if(!source&amp;&amp;([s.name,existing?.name,submitted?.[&#x27;7&#x27;]].some(name=&gt;solarSimilar(solarProjectName(values.name),solarProjectName(name)))||
-   [solarAddress(s),existing?.address,submitted?.[&#x27;追加1&#x27;]].some(address=&gt;solarSimilar(values.address,address))))similar.push(s);
+  if(certificationId&amp;&amp;lifecycleNormalize(solarCertificationId(s))===certificationId)exact.push(s);
+  else if(!source&amp;&amp;(solarSimilar(solarProjectName(values.name),solarProjectName(s.name))||
+   solarSimilar(values.address,solarAddress(s))))similar.push(s);
  }
  return {exact,similar};
 }
@@ -5405,19 +5509,28 @@ function solarSearch(){
  const query=lifecycleNormalize(q(&#x27;#lc-solar-query&#x27;).value);
  const result=q(&#x27;#solar-search-results&#x27;);
  if(!query){result.textContent=&#x27;検索条件を入力してください。&#x27;;return;}
- const cases=solarSources().filter(s=&gt;[approvalSearchText(s),s.name,solarAddress(s),s.power?.solarExisting?.name,
-  s.power?.solarExisting?.address,...solarCertificationIds(s)].some(value=&gt;lifecycleNormalize(value).includes(query)));
+ const seeded=query===lifecycleNormalize(solarSearchTerm(solarSearchDraft));
+ const cases=solarSources().filter(s=&gt;{
+  const {name,address,certificationId}=solarIdentity(s);
+  return [approvalSearchText(s),name,address,certificationId].some(value=&gt;lifecycleNormalize(value).includes(query))||
+   seeded&amp;&amp;(solarSimilar(solarProjectName(solarSearchDraft.name),solarProjectName(name))||solarSimilar(solarSearchDraft.address,address)||
+    !!certificationId&amp;&amp;lifecycleNormalize(certificationId)===lifecycleNormalize(solarSearchDraft.certificationId));
+ });
  result.innerHTML=(cases.length?&#x27;&lt;strong&gt;検索結果 &#x27;+cases.length+&#x27;件&lt;/strong&gt;&#x27;+solarCandidateRows(cases,&#x27;existing&#x27;):&#x27;&lt;p&gt;検索条件に一致する案件はありません。&lt;/p&gt;&#x27;)+
   &#x27;&lt;p&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-solar-direct&gt;未登録の自社正式案件を登録&lt;/button&gt;&lt;/p&gt;&#x27;;
 }
-function solarOpenSearch(focus){
+const solarSearchTerm=draft=&gt;draft.name||draft.address||draft.certificationId||&#x27;&#x27;;
+function solarOpenSearch(focus,draft={}){
  solarEditor=null;
+ solarSearchDraft=draft;
+ const term=solarSearchTerm(draft);
  lifecycleState.mode=&#x27;solar-search&#x27;;
  lifecycleState.focus=focus;
  lifecycleShell(&#x27;既設案件の検索&#x27;,&#x27;&lt;p&gt;他部門を含む登録済みの太陽光案件を検索します。該当するP番号・M番号や起案済み案件があれば、その案件に追記してください。&lt;/p&gt;&#x27;+
-  &#x27;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+lifecycleField(&#x27;案件番号・案件名称・案件住所・設備認定ID&#x27;,&#x27;solar-query&#x27;,&#x27;&#x27;,&#x27;search&#x27;)+
+  &#x27;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+lifecycleField(&#x27;案件番号・案件名称・案件住所・設備認定ID&#x27;,&#x27;solar-query&#x27;,term,&#x27;search&#x27;)+
   &#x27;&lt;div&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-solar-search&gt;検索&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&#x27;+
   &#x27;&lt;section id=&quot;solar-search-results&quot; class=&quot;lc-candidates&quot; aria-live=&quot;polite&quot;&gt;&lt;/section&gt;&#x27;,&#x27;&#x27;);
+ if(term)solarSearch();
  q(&#x27;#lc-solar-query&#x27;).focus();
 }
 function solarControl(field,value){
@@ -5428,27 +5541,36 @@ function solarControl(field,value){
  return lifecycleField(label.replace(&#x27;\n&#x27;,&#x27; &#x27;),&#x27;solar-&#x27;+key,value??&#x27;&#x27;,type===&#x27;integer&#x27;?&#x27;number&#x27;:type,
   type===&#x27;integer&#x27;?&#x27;min=&quot;1&quot; step=&quot;1&quot;&#x27;:type===&#x27;number&#x27;?&#x27;min=&quot;0&quot; step=&quot;any&quot;&#x27;:type===&#x27;text&#x27;?&#x27;maxlength=&quot;300&quot;&#x27;:&#x27;&#x27;);
 }
-function solarOpenEditor(section,source,focus){
- const saved=solarSaved(source,section);
+function solarOpenEditor(section,source,focus,prefill={}){
+ const saved=solarSaved(source,section),initial={...saved,...prefill};
  solarEditor={section,source,baseline:JSON.stringify(saved)};
  lifecycleState.mode=&#x27;solar-editor&#x27;;
  lifecycleState.focus=focus;
  const fields=solarFields[section].map(field=&gt;{
   if(field[2]===&#x27;models&#x27;){
    const key=field[0];
-   return &#x27;&lt;div class=&quot;lc-wide&quot;&gt;&#x27;+pinRowsHTML(key,saved[key]||[],&#x27;solar&#x27;,field[1])+&#x27;&lt;/div&gt;&#x27;;
+   return &#x27;&lt;div class=&quot;lc-wide&quot;&gt;&#x27;+pinRowsHTML(key,initial[key]||[],&#x27;solar&#x27;,field[1])+&#x27;&lt;/div&gt;&#x27;;
   }
-  return field[2]===&#x27;count&#x27;?&#x27;&#x27;:solarControl(field,saved[field[0]]);
+  return field[2]===&#x27;count&#x27;?&#x27;&#x27;:solarControl(field,initial[field[0]]);
  }).join(&#x27;&#x27;);
- const certification=section===&#x27;new&#x27;?&#x27;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+solarControl(solarCertificationField,saved.certificationId)+&#x27;&lt;/div&gt;&#x27;:&#x27;&#x27;;
+ const certification=section===&#x27;new&#x27;?&#x27;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+solarControl(solarCertificationField,initial.certificationId)+&#x27;&lt;/div&gt;&#x27;:&#x27;&#x27;;
  const subtitle=source?&#x27;案件番号 &#x27;+approvalNumber(source)+(source.maintenanceOnly?&#x27; ／ メンテナンス単独受託&#x27;:&#x27;&#x27;):
   section===&#x27;existing&#x27;?&#x27;未登録の自社正式案件&#x27;:&#x27;新規案件起案&#x27;;
+ const history=source?.power?.solarCertificationHistory||[];
+ const idHistory=history.length?&#x27;&lt;details&gt;&lt;summary&gt;設備認定IDの変更履歴&lt;/summary&gt;&lt;ul&gt;&#x27;+
+  history.map(({before,after,at})=&gt;&#x27;&lt;li&gt;&#x27;+lifecycleEsc((at?approvalTime(at):&#x27;旧版の保存値&#x27;)+&#x27; ／ &#x27;+(before||&#x27;未登録&#x27;)+&#x27; → &#x27;+(after||&#x27;未登録&#x27;))+&#x27;&lt;/li&gt;&#x27;).join(&#x27;&#x27;)+
+  &#x27;&lt;/ul&gt;&lt;/details&gt;&#x27;:&#x27;&#x27;;
  const formal=!source&amp;&amp;section===&#x27;existing&#x27;?&#x27;&lt;p&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; id=&quot;solar-confirm-formal&quot;&gt; 自社の正式案件であり、登録済み案件がないことを確認しました&lt;/label&gt;&lt;/p&gt;&#x27;:&#x27;&#x27;;
  lifecycleShell(solarSectionLabels[section],&#x27;&lt;p&gt;&lt;strong&gt;&#x27;+lifecycleEsc(subtitle)+&#x27;&lt;/strong&gt;&lt;/p&gt;&#x27;+
   (section===&#x27;existing&#x27;?&#x27;&lt;p&gt;日付が不明な場合は、空欄のまま保存して後から追記できます。&lt;/p&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+fields+&#x27;&lt;/div&gt;&#x27;+
   &#x27;&lt;section id=&quot;solar-duplicate-check&quot; class=&quot;lc-candidates&quot;&gt;&#x27;+(section===&#x27;new&#x27;?&#x27;&lt;h3&gt;重複確認&lt;/h3&gt;&#x27;+certification:&#x27;&#x27;)+
-  &#x27;&lt;div id=&quot;solar-duplicates&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;/section&gt;&#x27;+formal,source?&#x27;保存&#x27;:section===&#x27;existing&#x27;?&#x27;P番号を発行して保存&#x27;:&#x27;起案して番号発行&#x27;);
+  &#x27;&lt;div id=&quot;solar-duplicates&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;/section&gt;&#x27;+idHistory+formal,
+  solarSubmitLabel(section,source,initial.caseType));
  solarRefreshCandidates();
+}
+function solarSubmitLabel(section,source,caseType){
+ if(section===&#x27;new&#x27;&amp;&amp;caseType===&#x27;existing&#x27;)return source?&#x27;同じ案件に既設情報を追記&#x27;:&#x27;登録済み案件を検索して既設情報を登録&#x27;;
+ return source?&#x27;保存&#x27;:section===&#x27;existing&#x27;?&#x27;P番号を発行して保存&#x27;:&#x27;起案して番号発行&#x27;;
 }
 function solarReadFields(section){
  const fields=section===&#x27;new&#x27;?[...solarFields.new,solarCertificationField]:solarFields.existing;
@@ -5501,17 +5623,13 @@ function solarCreateCase(section,values){
  return source;
 }
 function solarStoreNew(s,values){
- const {caseType,equipmentType,applicationType,certificationId,landArea,name,address,owner,broker}=values;
+ const {caseType,equipmentType,applicationType,landArea,name,address,owner,broker}=values;
  const p=s.power,v=p.values;
  const prior=pinSaved(s);
- p.intake={...prior,...pinNormalize({...pinBlank(),...prior,...values,caseType:caseType===&#x27;existing&#x27;?&#x27;&#x27;:caseType,
+ p.intake={...prior,...pinNormalize({...pinBlank(),...prior,...values,caseType,
   landDesignation:values.land?&#x27;other&#x27;:&#x27;&#x27;,landDesignationOther:values.land,
   batteryModels:pinCleanRows(values.batteryModels),pcsModels:pinCleanRows(values.pcsModels)},&#x27;solar&#x27;)};
- p.solarNew={caseType:caseType===&#x27;existing&#x27;?caseType:&#x27;&#x27;,equipmentType,applicationType,certificationId,landArea};
- s.name=name;
- s.common||={};
- if(s.common.address!==address)s.locationParts=null;
- s.common.address=address;
+ p.solarNew={equipmentType,applicationType,landArea};
  s.mainOwner=owner;
  Object.assign(v,{&#x27;7&#x27;:name,&#x27;追加1&#x27;:address,owner,brokers:broker});
  s.powerLinked=true;
@@ -5520,6 +5638,13 @@ async function solarSave(){
  if(lifecycleState.busy)return;
  const {section,source,baseline}=solarEditor;
  const {values,errors}=solarReadFields(section);
+ if(section===&#x27;new&#x27;&amp;&amp;values.caseType===&#x27;existing&#x27;){
+  const {name,address,certificationId}=values;
+  const draft={name,address,certificationId};
+  if(source)solarOpenEditor(&#x27;existing&#x27;,source,lifecycleState.focus,draft);
+  else solarOpenSearch(lifecycleState.focus,draft);
+  return;
+ }
  const {exact,similar}=solarRefreshCandidates();
  if(!values.name)errors.push(&#x27;案件名称を入力してください。&#x27;);
  if(section===&#x27;new&#x27;){
@@ -5539,7 +5664,11 @@ async function solarSave(){
   const s=source||solarCreateCase(section,values);
   s.power||={};
   s.power.values||={};
-  if(section===&#x27;existing&#x27;)s.power.solarExisting=values;
+  const {name,address,certificationId,...equipment}=values;
+  solarSetIdentity(s,{name,address});
+  solarRecordCertification(s.power,solarCertificationId(s),certificationId,approvalNow());
+  s.power.solarCertificationId=certificationId;
+  if(section===&#x27;existing&#x27;)s.power.solarExisting=equipment;
   else solarStoreNew(s,values);
   s.power.history||=[];
   powerLog(s.power,solarSectionLabels[section]+&#x27;を保存&#x27;);
@@ -5559,12 +5688,38 @@ function solarCell(saved,field){
  if(Array.isArray(type))return solarOptions(type).find(([v])=&gt;v===(saved[key]||&#x27;&#x27;))?.[1]||&#x27;未登録&#x27;;
  return saved[key];
 }
+const solarInputSections=[...Object.entries(solarSectionLabels),...powerBulkStages.filter(([key])=&gt;key!==&#x27;basic&#x27;)];
+function powerIsSolarStageInput(){
+ return powerUI.business===&#x27;solar&#x27;&amp;&amp;powerUI.tab===&#x27;bulk&#x27;&amp;&amp;!Object.hasOwn(solarSectionLabels,solarSection);
+}
+function solarHasNewInputs(s){return !s.maintenanceOnly&amp;&amp;(s.lifecycleManaged||s.powerLinked)&amp;&amp;!s.power?.solarDirectRegistration;}
+function solarStageSources(){return solarSources().filter(s=&gt;s.power?.solarExisting||solarHasNewInputs(s));}
+function solarInputSelector(){
+ return &#x27;&lt;label&gt;入力区分&lt;select id=&quot;pin-nonbattery-group&quot;&gt;&#x27;+solarInputSections.map(([value,label])=&gt;
+  &#x27;&lt;option value=&quot;&#x27;+value+&#x27;&quot;&#x27;+(solarSection===value?&#x27; selected&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+label+&#x27;&lt;/option&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/select&gt;&lt;/label&gt;&#x27;;
+}
+async function solarStageSave(){
+ const cases=solarStageSources();
+ solarStageFeedback.errors=powerValidateCases(cases);
+ if(solarStageFeedback.errors.length){
+  solarStageFeedback.message=&#x27;入力エラーを修正してください。下書きは保持しています。&#x27;;
+  renderPower();
+  return;
+ }
+ const ok=await lifecycleTransaction(()=&gt;cases.forEach(powerCommitDrafts));
+ solarStageFeedback.message=ok?&#x27;ブラウザー内に保存しました。&#x27;:&#x27;保存できません。下書きは保持しています。&#x27;;
+ renderPower();
+}
+function solarStageCancel(){
+ solarStageSources().forEach(powerDiscardDrafts);
+ Object.assign(solarStageFeedback,{errors:[],message:powerCancelMessage});
+ renderPower();
+}
 function solarBulkHTML(){
+ if(powerIsSolarStageInput())return powerBulkHTML();
  const existing=solarSection===&#x27;existing&#x27;,fields=solarFields[solarSection];
- const cases=existing?solarSources().filter(s=&gt;s.power?.solarExisting):
-  pinNonBatterySources().filter(s=&gt;!s.maintenanceOnly&amp;&amp;!s.power?.solarDirectRegistration);
- const other=Object.entries(solarSectionLabels).map(([value,label])=&gt;&#x27;&lt;option value=&quot;&#x27;+value+&#x27;&quot;&#x27;+(solarSection===value?&#x27; selected&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+label+&#x27;&lt;/option&gt;&#x27;).join(&#x27;&#x27;);
- return &#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&lt;label&gt;入力区分&lt;select id=&quot;pin-nonbattery-group&quot;&gt;&#x27;+other+&#x27;&lt;/select&gt;&lt;/label&gt;&#x27;+
+ const cases=solarSources().filter(s=&gt;existing?s.power?.solarExisting:solarHasNewInputs(s));
+ return &#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&#x27;+solarInputSelector()+
   (existing?&#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-solar-find&gt;登録済み案件を検索して既設情報を登録&lt;/button&gt;&#x27;:
    &#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-solar-new&gt;新設を入力&lt;/button&gt;&#x27;)+&#x27;&lt;/div&gt;&#x27;+
   &#x27;&lt;div class=&quot;pw-table-scroll&quot;&gt;&lt;table class=&quot;pw-bulk-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th class=&quot;pw-pin-id&quot;&gt;案件番号&lt;/th&gt;&lt;th&gt;操作&lt;/th&gt;&#x27;+
@@ -5598,12 +5753,22 @@ root.addEventListener(&#x27;click&#x27;,e=&gt;{
  if(!button||lifecycleState.busy)return;
  if(button.hasAttribute(&#x27;data-solar-find&#x27;))solarOpenSearch(button);
  if(button.hasAttribute(&#x27;data-solar-search&#x27;))solarSearch();
- if(button.hasAttribute(&#x27;data-solar-new&#x27;)||button.hasAttribute(&#x27;data-solar-direct&#x27;)){
-  solarOpenEditor(button.hasAttribute(&#x27;data-solar-direct&#x27;)?&#x27;existing&#x27;:&#x27;new&#x27;,null,lifecycleDialog.open?lifecycleState.focus:button);
+ if(button.hasAttribute(&#x27;data-solar-new&#x27;))solarOpenEditor(&#x27;new&#x27;,null,button);
+ if(button.hasAttribute(&#x27;data-solar-direct&#x27;)&amp;&amp;lifecycleState.mode===&#x27;solar-search&#x27;){
+  solarOpenEditor(&#x27;existing&#x27;,null,lifecycleState.focus,solarSearchDraft);
  }
  if(button.dataset.solarOpen){
   const source=pinSource(button.dataset.solarOpen);
-  if(source)solarOpenEditor(button.dataset.solarMode,source,lifecycleDialog.open?lifecycleState.focus:button);
+  if(source){
+   const fromSearch=lifecycleDialog.open&amp;&amp;lifecycleState.mode===&#x27;solar-search&#x27;;
+   const prefill=fromSearch&amp;&amp;!solarAddress(source)&amp;&amp;solarSearchDraft.address?{address:solarSearchDraft.address}:{};
+   solarOpenEditor(button.dataset.solarMode,source,lifecycleDialog.open?lifecycleState.focus:button,prefill);
+  }
+ }
+});
+lifecycleDialog.addEventListener(&#x27;change&#x27;,e=&gt;{
+ if(lifecycleState.mode===&#x27;solar-editor&#x27;&amp;&amp;e.target.id===&#x27;lc-solar-caseType&#x27;){
+  q(&#x27;#lc-submit&#x27;).textContent=solarSubmitLabel(&#x27;new&#x27;,solarEditor.source,e.target.value);
  }
 });
 lifecycleDialog.addEventListener(&#x27;input&#x27;,e=&gt;{
