@@ -85,7 +85,7 @@ def run():
 
         existing_id = 'P-00001'  # Intentionally the same ID as a battery case.
         groups.select_option('existing')
-        workspace.locator('[data-solar-find]').click()
+        frame.locator('#power-demo-main').get_by_role('button', name='既設情報を登録', exact=True).click()
         dialog.locator('#lc-solar-query').fill(existing_id)
         dialog.locator('[data-solar-search]').click()
         dialog.locator('#solar-search-results [data-solar-open]').click()

@@ -2972,6 +2972,10 @@ function powerErrorHTML(feedback=powerUI){return feedback.errors.length?&#x27;&l
  }).join(&#x27;&#x27;)+&#x27;&lt;/ul&gt;&lt;/div&gt;&#x27;:&#x27;&#x27;;}
 function renderPower(){
  if(!Object.hasOwn(powerBusinessConfigs,powerUI.business)||!departmentBusinessAllowed(&#x27;power&#x27;,powerUI.business))powerUI.business=departmentDefaultBusiness(&#x27;power&#x27;);
+ const entry=q(&#x27;#power-demo-main [data-lc-new=&quot;power&quot;]&#x27;);
+ const existing=powerUI.business===&#x27;solar&#x27;&amp;&amp;powerUI.tab===&#x27;bulk&#x27;&amp;&amp;solarSection===&#x27;existing&#x27;;
+ const entryLabel=existing?&#x27;既設情報を登録&#x27;:&#x27;＋新規案件起案&#x27;;
+ if(entry&amp;&amp;entry.textContent!==entryLabel)entry.textContent=entryLabel;
  powerProjects.forEach(powerRecord);
  const businesses=Object.values(powerBusinessConfigs).map(config=&gt;[config.id,config.label]);
  const businessIcons={battery:&#x27;battery&#x27;,solar:&#x27;solar-panel&#x27;,datacenter:&#x27;server&#x27;};
@@ -5517,7 +5521,8 @@ function solarSearch(){
     !!certificationId&amp;&amp;lifecycleNormalize(certificationId)===lifecycleNormalize(solarSearchDraft.certificationId));
  });
  result.innerHTML=(cases.length?&#x27;&lt;strong&gt;検索結果 &#x27;+cases.length+&#x27;件&lt;/strong&gt;&#x27;+solarCandidateRows(cases,&#x27;existing&#x27;):&#x27;&lt;p&gt;検索条件に一致する案件はありません。&lt;/p&gt;&#x27;)+
-  &#x27;&lt;p&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-solar-direct&gt;未登録の自社正式案件を登録&lt;/button&gt;&lt;/p&gt;&#x27;;
+  &#x27;&lt;p&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; id=&quot;solar-confirm-no-match&quot;&gt; 該当する登録済み案件がないことを確認しました&lt;/label&gt;&lt;/p&gt;&#x27;+
+  &#x27;&lt;p&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-solar-direct disabled&gt;未登録の自社正式案件を登録&lt;/button&gt;&lt;/p&gt;&#x27;;
 }
 const solarSearchTerm=draft=&gt;draft.name||draft.address||draft.certificationId||&#x27;&#x27;;
 function solarOpenSearch(focus,draft={}){
@@ -5719,8 +5724,7 @@ function solarBulkHTML(){
  if(powerIsSolarStageInput())return powerBulkHTML();
  const existing=solarSection===&#x27;existing&#x27;,fields=solarFields[solarSection];
  const cases=solarSources().filter(s=&gt;existing?s.power?.solarExisting:solarHasNewInputs(s));
- return &#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&#x27;+solarInputSelector()+
-  (existing?&#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-solar-find&gt;登録済み案件を検索して既設情報を登録&lt;/button&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+
+ return &#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&#x27;+solarInputSelector()+&#x27;&lt;/div&gt;&#x27;+
   &#x27;&lt;div class=&quot;pw-table-scroll&quot;&gt;&lt;table class=&quot;pw-bulk-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th class=&quot;pw-pin-id&quot;&gt;案件番号&lt;/th&gt;&lt;th&gt;操作&lt;/th&gt;&#x27;+
   fields.map(([,label])=&gt;&#x27;&lt;th&gt;&#x27;+label.replace(&#x27;\n&#x27;,&#x27;&lt;br&gt;&#x27;)+&#x27;&lt;/th&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+
   cases.map(s=&gt;{
@@ -5750,9 +5754,8 @@ root.addEventListener(&#x27;change&#x27;,e=&gt;{
 root.addEventListener(&#x27;click&#x27;,e=&gt;{
  const button=e.target.closest(&#x27;button&#x27;);
  if(!button||lifecycleState.busy)return;
- if(button.hasAttribute(&#x27;data-solar-find&#x27;))solarOpenSearch(button);
  if(button.hasAttribute(&#x27;data-solar-search&#x27;))solarSearch();
- if(button.hasAttribute(&#x27;data-solar-direct&#x27;)&amp;&amp;lifecycleState.mode===&#x27;solar-search&#x27;){
+ if(button.hasAttribute(&#x27;data-solar-direct&#x27;)&amp;&amp;lifecycleState.mode===&#x27;solar-search&#x27;&amp;&amp;q(&#x27;#solar-confirm-no-match&#x27;)?.checked){
   solarOpenEditor(&#x27;existing&#x27;,null,lifecycleState.focus,solarSearchDraft);
  }
  if(button.dataset.solarOpen){
@@ -5765,6 +5768,9 @@ root.addEventListener(&#x27;click&#x27;,e=&gt;{
  }
 });
 lifecycleDialog.addEventListener(&#x27;change&#x27;,e=&gt;{
+ if(lifecycleState.mode===&#x27;solar-search&#x27;&amp;&amp;e.target.id===&#x27;solar-confirm-no-match&#x27;){
+  q(&#x27;[data-solar-direct]&#x27;).disabled=!e.target.checked;
+ }
  if(lifecycleState.mode===&#x27;solar-editor&#x27;&amp;&amp;e.target.id===&#x27;lc-solar-caseType&#x27;){
   q(&#x27;#lc-submit&#x27;).textContent=solarSubmitLabel(&#x27;new&#x27;,solarEditor.source,e.target.value);
  }
