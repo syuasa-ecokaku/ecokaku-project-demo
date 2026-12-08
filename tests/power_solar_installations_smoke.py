@@ -59,7 +59,7 @@ def run():
             groups.select_option(group)
 
         def search(query):
-            expect(header).to_have_text('既設情報を登録')
+            expect(header).to_have_text('既設案件を検索・編集')
             header.click()
             expect(dialog.get_by_role('heading', name='既設案件の検索')).to_be_visible()
             expect(dialog.locator('[data-solar-direct]')).to_have_count(0)
@@ -75,16 +75,17 @@ def run():
         def edit(source, mode):
             row(source).locator('[data-solar-mode=' + mode + ']').click()
 
-        def confirm_no_match():
-            direct = dialog.locator('[data-solar-direct]')
-            expect(direct).to_be_disabled()
-            dialog.locator('#solar-confirm-no-match').check()
-            expect(direct).to_be_enabled()
-            direct.click()
+        master = frame.locator('#settings-demo-detail')
 
-        def start_direct(query):
-            search(query)
-            confirm_no_match()
+        def open_master():
+            frame.locator('[data-page=settings]').click()
+            frame.get_by_role('tab', name='マスター管理').click()
+            master.locator('[data-pcm-screen=solar-existing]').click()
+
+        def start_direct():
+            open_master()
+            master.get_by_role('button', name='既設案件を登録', exact=True).click()
+            expect(dialog.get_by_role('heading', name='基本情報・設備（既設）')).to_be_visible()
 
         initial_count = len(cases())
         bulk()
@@ -110,13 +111,13 @@ def run():
             '運転開始日', '接続契約締結日', 'PCS型式', '台数', '発電出力', '太陽光型式', 'パネル枚数', '太陽電池の合計出力']
         p_case = case('P-00005')
         expect(header).to_have_count(1)
-        expect(header).to_have_text('既設情報を登録')
+        expect(header).to_have_text('既設案件を検索・編集')
         expect(new_case_button).to_have_count(0)
         expect(workspace.locator('.pw-toolbar button')).to_have_count(0)
         before_search = cases()
         search('P-00005')
         assert cases() == before_search
-        expect(dialog.locator('[data-solar-direct]')).to_be_disabled()
+        expect(dialog.locator('[data-solar-direct], #solar-confirm-no-match')).to_have_count(0)
         open_result(p_case)
         fill(pcsModel='ヘッダーから追記')
         submit()
@@ -132,7 +133,7 @@ def run():
         print('PASS new → existing → new switches the only header button and preserves P-00005 when appending')
         fill(name=p_case['name'])
         field('caseType').select_option('existing')
-        expect(dialog.locator('#lc-submit')).to_have_text('登録済み案件を検索して既設情報を登録')
+        expect(dialog.locator('#lc-submit')).to_have_text('既設案件を検索・編集')
         before_numbers = {s.get('baseNumber', s['id']) for s in cases()}
         submit(False)
         expect(field('query')).to_have_value(p_case['name'])
@@ -154,10 +155,12 @@ def run():
         fill(name='瀬戸内東管理設備', address='架空県瀬戸内市海辺町8番')
         submit(False)
         expect(field('query')).to_have_value('瀬戸内東管理設備')
-        confirm_no_match()
-        expect(field('name')).to_have_value('瀬戸内東管理設備')
-        expect(field('address')).to_have_value('架空県瀬戸内市海辺町8番')
-        fill(certificationHolder='運営法人A')
+        expect(dialog.locator('#solar-search-results')).to_contain_text('設定 → マスター管理 → 太陽光の既設案件')
+        expect(dialog.get_by_role('button', name='未登録の自社正式案件を登録')).to_have_count(0)
+        assert len(cases()) == initial_count
+        close()
+        start_direct()
+        fill(name='瀬戸内東管理設備', address='架空県瀬戸内市海辺町8番', certificationHolder='運営法人A')
         submit(False)
         expect(dialog.locator('#lc-error')).to_contain_text('自社の未登録の正式案件')
         assert len(cases()) == initial_count
@@ -166,6 +169,8 @@ def run():
         assert len(cases()) == initial_count + 1
         direct = next(s for s in cases() if s['name'] == '瀬戸内東管理設備')
         number = direct['formalNumber']
+        expect(master.locator('#solar-master-rows')).to_contain_text(number)
+        assert direct['origin'] == 'settings'
         assert number.startswith('P-') and direct['power']['solarExisting']['certificationDate'] == ''
         assert direct['power']['solarExisting']['operationDate'] == '' and 'intake' not in direct['power']
         page.reload(wait_until='networkidle')
@@ -176,6 +181,16 @@ def run():
         submit()
         assert case(number)['power']['solarExisting']['operationDate'] == '2025-07-15'
         assert len(cases()) == initial_count + 1
+        open_master()
+        master.locator('#solar-master-query').fill(number)
+        expect(master.locator('#solar-master-rows tr')).to_have_count(1)
+        master.get_by_role('button', name='編集', exact=True).click()
+        expect(field('operationDate')).to_have_value('2025-07-15')
+        close()
+        master.locator('#solar-master-query').fill('該当なし試験')
+        expect(master.locator('#solar-master-rows')).to_contain_text('条件に一致する既設案件はありません')
+        master.locator('#solar-master-query').fill('')
+        bulk()
         print('PASS direct formal registration with blank dates, reload, and later editing')
 
         groups.select_option('new')
@@ -199,7 +214,7 @@ def run():
         original_application = new_case['power']['values']
         assert original['solarCapacityKw'] == 61.25
         groups.select_option('existing')
-        start_direct('無関係の試験検索')
+        start_direct()
         fill(name='独立検証北原', address='架空県大町市砂浜1番', certificationId='SOLAR-G-DEMO')
         dialog.locator('#solar-confirm-formal').check()
         submit(False)
@@ -207,7 +222,7 @@ def run():
         assert len(cases()) == initial_count + 2
         close()
 
-        start_direct('白岳北テスト設備改')
+        start_direct()
         fill(name='白岳北テスト設備改', address='架空県白岳北市山の上11番')
         dialog.locator('#solar-confirm-formal').check()
         submit(False)
@@ -218,6 +233,7 @@ def run():
         dialog.locator('#solar-confirm-separate').check()
         submit()
         assert len(cases()) == initial_count + 3  # A second blank ID is allowed.
+        bulk()
         print('PASS exact IDs blocked in both directions, similar candidates require confirmation, blank IDs are allowed')
 
         groups.select_option('new')
