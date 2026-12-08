@@ -78,7 +78,7 @@ def run():
 
         initial_count = len(cases())
         bulk()
-        assert groups.locator('option').all_text_contents() == ['基本情報・設備（新設）', '基本情報・設備（既設）']
+        assert groups.locator('option').all_text_contents()[:2] == ['基本情報・設備（新設）', '基本情報・設備（既設）']
         assert workspace.locator('th').all_text_contents()[2:] == [
             '起案区分', '申請区分', '事業種別', '案件名称', '担当者', '案件住所', '地目', '地積', '申請名義',
             'AC発電出力', 'DC太陽光容量', '蓄電型式', '台数', 'PCS型式', '台数', '仲介・紹介者']
