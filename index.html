@@ -2972,6 +2972,10 @@ function powerErrorHTML(feedback=powerUI){return feedback.errors.length?&#x27;&l
  }).join(&#x27;&#x27;)+&#x27;&lt;/ul&gt;&lt;/div&gt;&#x27;:&#x27;&#x27;;}
 function renderPower(){
  if(!Object.hasOwn(powerBusinessConfigs,powerUI.business)||!departmentBusinessAllowed(&#x27;power&#x27;,powerUI.business))powerUI.business=departmentDefaultBusiness(&#x27;power&#x27;);
+ const entry=q(&#x27;#power-demo-main [data-lc-new=&quot;power&quot;]&#x27;);
+ const existing=powerUI.business===&#x27;solar&#x27;&amp;&amp;powerUI.tab===&#x27;bulk&#x27;&amp;&amp;solarSection===&#x27;existing&#x27;;
+ const entryLabel=existing?&#x27;既設情報を登録&#x27;:&#x27;＋新規案件起案&#x27;;
+ if(entry&amp;&amp;entry.textContent!==entryLabel)entry.textContent=entryLabel;
  powerProjects.forEach(powerRecord);
  const businesses=Object.values(powerBusinessConfigs).map(config=&gt;[config.id,config.label]);
  const businessIcons={battery:&#x27;battery&#x27;,solar:&#x27;solar-panel&#x27;,datacenter:&#x27;server&#x27;};
@@ -3081,7 +3085,7 @@ function powerDenseInputKey(e){
   if(flag){e.preventDefault();flag.focus();return;}
  }
  if(e.key!==&#x27;Tab&#x27;||e.altKey||e.ctrlKey||e.metaKey||!input.matches(&#x27;input,select,textarea,[data-pin-equipment],[data-power-open]&#x27;)||!input.closest(&#x27;#power-bulk-scroll&#x27;))return;
- const editors=[...input.closest(&#x27;#power-bulk-scroll&#x27;).querySelectorAll(&#x27;input:not([type=checkbox]),[data-power-na]:checked,select,textarea,[data-pin-equipment]&#x27;+(powerUI.bulkStage===&#x27;basic&#x27;?&#x27;, [data-power-open]&#x27;:&#x27;&#x27;))].filter(el=&gt;!el.disabled&amp;&amp;!el.readOnly);
+ const editors=[...input.closest(&#x27;#power-bulk-scroll&#x27;).querySelectorAll(&#x27;input:not([type=checkbox]),[data-power-na]:checked,select,textarea,[data-pin-equipment]&#x27;+(powerBulkStage()===&#x27;basic&#x27;?&#x27;, [data-power-open]&#x27;:&#x27;&#x27;))].filter(el=&gt;!el.disabled&amp;&amp;!el.readOnly);
  if(!editors.includes(input))return;
  const next=editors[editors.indexOf(input)+(e.shiftKey?-1:1)];if(!next)return;
  e.preventDefault();next.focus();
@@ -3127,7 +3131,20 @@ function powerHandleChange(e){
  if(el.dataset.powerField!==undefined||el.dataset.powerCaseField||el.id===&#x27;power-memo&#x27;)return powerHandleInput(e);
  const p=powerInputProjects().find(p=&gt;p.id===el.dataset.project)||powerProjects[powerUI.selected],d=powerWorking(p);
  if(el.dataset.powerScope!==undefined){powerSetDraft(p,&#x27;na:section_&#x27;+el.dataset.powerScope,el.checked);powerRefreshLive();return true;}
- if(el.dataset.powerNa!==undefined){powerSetDraft(p,&#x27;na:&#x27;+el.dataset.powerNa,el.checked);if(el.closest(&#x27;#power-bulk-scroll&#x27;)){renderPower();q(&#x27;#power-bulk-scroll [data-power-na=&quot;&#x27;+el.dataset.powerNa+&#x27;&quot;][data-project=&quot;&#x27;+p.id+&#x27;&quot;]&#x27;)?.focus({preventScroll:true});}else powerRefreshLive();return true;}
+ if(el.dataset.powerNa!==undefined){
+  const key=el.dataset.powerNa;
+  powerSetDraft(p,&#x27;na:&#x27;+key,el.checked);
+  const table=el.closest(&#x27;#power-bulk-scroll&#x27;);
+  if(table){
+   const {scrollLeft,scrollTop}=table;
+   renderPower();
+   const updated=q(&#x27;#power-bulk-scroll&#x27;);
+   updated.scrollLeft=scrollLeft;
+   updated.scrollTop=scrollTop;
+   updated.querySelector(&#x27;[data-power-na=&quot;&#x27;+key+&#x27;&quot;][data-project=&quot;&#x27;+p.id+&#x27;&quot;]&#x27;)?.focus({preventScroll:true});
+  }else powerRefreshLive();
+  return true;
+ }
  if(el.dataset.powerFile){const file=el.files&amp;&amp;el.files[0];if(file){powerSetDraft(p,&#x27;file:&#x27;+el.dataset.powerFile,file.name);powerUI.message=&#x27;ファイル名を下書きに追加しました。本体のアップロード・サーバー保存は行いません。&#x27;;renderPower();}return true;}
  if(el.dataset.powerQb!==undefined){d.qb[Number(el.dataset.powerQb)][el.dataset.qbKey]=el.value;powerSetDraft(p,&#x27;qb&#x27;,d.qb);powerRefreshLive();return true;}
  if(el.dataset.powerTask!==undefined){d.tasks.find(t=&gt;t.id===Number(el.dataset.powerTask)).done=el.checked;powerSetDraft(p,&#x27;tasks&#x27;,d.tasks);renderPower();return true;}
@@ -5517,7 +5534,8 @@ function solarSearch(){
     !!certificationId&amp;&amp;lifecycleNormalize(certificationId)===lifecycleNormalize(solarSearchDraft.certificationId));
  });
  result.innerHTML=(cases.length?&#x27;&lt;strong&gt;検索結果 &#x27;+cases.length+&#x27;件&lt;/strong&gt;&#x27;+solarCandidateRows(cases,&#x27;existing&#x27;):&#x27;&lt;p&gt;検索条件に一致する案件はありません。&lt;/p&gt;&#x27;)+
-  &#x27;&lt;p&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-solar-direct&gt;未登録の自社正式案件を登録&lt;/button&gt;&lt;/p&gt;&#x27;;
+  &#x27;&lt;p&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; id=&quot;solar-confirm-no-match&quot;&gt; 該当する登録済み案件がないことを確認しました&lt;/label&gt;&lt;/p&gt;&#x27;+
+  &#x27;&lt;p&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-solar-direct disabled&gt;未登録の自社正式案件を登録&lt;/button&gt;&lt;/p&gt;&#x27;;
 }
 const solarSearchTerm=draft=&gt;draft.name||draft.address||draft.certificationId||&#x27;&#x27;;
 function solarOpenSearch(focus,draft={}){
@@ -5719,9 +5737,7 @@ function solarBulkHTML(){
  if(powerIsSolarStageInput())return powerBulkHTML();
  const existing=solarSection===&#x27;existing&#x27;,fields=solarFields[solarSection];
  const cases=solarSources().filter(s=&gt;existing?s.power?.solarExisting:solarHasNewInputs(s));
- return &#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&#x27;+solarInputSelector()+
-  (existing?&#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-solar-find&gt;登録済み案件を検索して既設情報を登録&lt;/button&gt;&#x27;:
-   &#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-solar-new&gt;新設を入力&lt;/button&gt;&#x27;)+&#x27;&lt;/div&gt;&#x27;+
+ return &#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&#x27;+solarInputSelector()+&#x27;&lt;/div&gt;&#x27;+
   &#x27;&lt;div class=&quot;pw-table-scroll&quot;&gt;&lt;table class=&quot;pw-bulk-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th class=&quot;pw-pin-id&quot;&gt;案件番号&lt;/th&gt;&lt;th&gt;操作&lt;/th&gt;&#x27;+
   fields.map(([,label])=&gt;&#x27;&lt;th&gt;&#x27;+label.replace(&#x27;\n&#x27;,&#x27;&lt;br&gt;&#x27;)+&#x27;&lt;/th&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+
   cases.map(s=&gt;{
@@ -5751,10 +5767,8 @@ root.addEventListener(&#x27;change&#x27;,e=&gt;{
 root.addEventListener(&#x27;click&#x27;,e=&gt;{
  const button=e.target.closest(&#x27;button&#x27;);
  if(!button||lifecycleState.busy)return;
- if(button.hasAttribute(&#x27;data-solar-find&#x27;))solarOpenSearch(button);
  if(button.hasAttribute(&#x27;data-solar-search&#x27;))solarSearch();
- if(button.hasAttribute(&#x27;data-solar-new&#x27;))solarOpenEditor(&#x27;new&#x27;,null,button);
- if(button.hasAttribute(&#x27;data-solar-direct&#x27;)&amp;&amp;lifecycleState.mode===&#x27;solar-search&#x27;){
+ if(button.hasAttribute(&#x27;data-solar-direct&#x27;)&amp;&amp;lifecycleState.mode===&#x27;solar-search&#x27;&amp;&amp;q(&#x27;#solar-confirm-no-match&#x27;)?.checked){
   solarOpenEditor(&#x27;existing&#x27;,null,lifecycleState.focus,solarSearchDraft);
  }
  if(button.dataset.solarOpen){
@@ -5767,6 +5781,9 @@ root.addEventListener(&#x27;click&#x27;,e=&gt;{
  }
 });
 lifecycleDialog.addEventListener(&#x27;change&#x27;,e=&gt;{
+ if(lifecycleState.mode===&#x27;solar-search&#x27;&amp;&amp;e.target.id===&#x27;solar-confirm-no-match&#x27;){
+  q(&#x27;[data-solar-direct]&#x27;).disabled=!e.target.checked;
+ }
  if(lifecycleState.mode===&#x27;solar-editor&#x27;&amp;&amp;e.target.id===&#x27;lc-solar-caseType&#x27;){
   q(&#x27;#lc-submit&#x27;).textContent=solarSubmitLabel(&#x27;new&#x27;,solarEditor.source,e.target.value);
  }
