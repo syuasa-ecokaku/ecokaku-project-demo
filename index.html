@@ -3085,7 +3085,7 @@ function powerDenseInputKey(e){
   if(flag){e.preventDefault();flag.focus();return;}
  }
  if(e.key!==&#x27;Tab&#x27;||e.altKey||e.ctrlKey||e.metaKey||!input.matches(&#x27;input,select,textarea,[data-pin-equipment],[data-power-open]&#x27;)||!input.closest(&#x27;#power-bulk-scroll&#x27;))return;
- const editors=[...input.closest(&#x27;#power-bulk-scroll&#x27;).querySelectorAll(&#x27;input:not([type=checkbox]),[data-power-na]:checked,select,textarea,[data-pin-equipment]&#x27;+(powerUI.bulkStage===&#x27;basic&#x27;?&#x27;, [data-power-open]&#x27;:&#x27;&#x27;))].filter(el=&gt;!el.disabled&amp;&amp;!el.readOnly);
+ const editors=[...input.closest(&#x27;#power-bulk-scroll&#x27;).querySelectorAll(&#x27;input:not([type=checkbox]),[data-power-na]:checked,select,textarea,[data-pin-equipment]&#x27;+(powerBulkStage()===&#x27;basic&#x27;?&#x27;, [data-power-open]&#x27;:&#x27;&#x27;))].filter(el=&gt;!el.disabled&amp;&amp;!el.readOnly);
  if(!editors.includes(input))return;
  const next=editors[editors.indexOf(input)+(e.shiftKey?-1:1)];if(!next)return;
  e.preventDefault();next.focus();
@@ -3131,7 +3131,20 @@ function powerHandleChange(e){
  if(el.dataset.powerField!==undefined||el.dataset.powerCaseField||el.id===&#x27;power-memo&#x27;)return powerHandleInput(e);
  const p=powerInputProjects().find(p=&gt;p.id===el.dataset.project)||powerProjects[powerUI.selected],d=powerWorking(p);
  if(el.dataset.powerScope!==undefined){powerSetDraft(p,&#x27;na:section_&#x27;+el.dataset.powerScope,el.checked);powerRefreshLive();return true;}
- if(el.dataset.powerNa!==undefined){powerSetDraft(p,&#x27;na:&#x27;+el.dataset.powerNa,el.checked);if(el.closest(&#x27;#power-bulk-scroll&#x27;)){renderPower();q(&#x27;#power-bulk-scroll [data-power-na=&quot;&#x27;+el.dataset.powerNa+&#x27;&quot;][data-project=&quot;&#x27;+p.id+&#x27;&quot;]&#x27;)?.focus({preventScroll:true});}else powerRefreshLive();return true;}
+ if(el.dataset.powerNa!==undefined){
+  const key=el.dataset.powerNa;
+  powerSetDraft(p,&#x27;na:&#x27;+key,el.checked);
+  const table=el.closest(&#x27;#power-bulk-scroll&#x27;);
+  if(table){
+   const {scrollLeft,scrollTop}=table;
+   renderPower();
+   const updated=q(&#x27;#power-bulk-scroll&#x27;);
+   updated.scrollLeft=scrollLeft;
+   updated.scrollTop=scrollTop;
+   updated.querySelector(&#x27;[data-power-na=&quot;&#x27;+key+&#x27;&quot;][data-project=&quot;&#x27;+p.id+&#x27;&quot;]&#x27;)?.focus({preventScroll:true});
+  }else powerRefreshLive();
+  return true;
+ }
  if(el.dataset.powerFile){const file=el.files&amp;&amp;el.files[0];if(file){powerSetDraft(p,&#x27;file:&#x27;+el.dataset.powerFile,file.name);powerUI.message=&#x27;ファイル名を下書きに追加しました。本体のアップロード・サーバー保存は行いません。&#x27;;renderPower();}return true;}
  if(el.dataset.powerQb!==undefined){d.qb[Number(el.dataset.powerQb)][el.dataset.qbKey]=el.value;powerSetDraft(p,&#x27;qb&#x27;,d.qb);powerRefreshLive();return true;}
  if(el.dataset.powerTask!==undefined){d.tasks.find(t=&gt;t.id===Number(el.dataset.powerTask)).done=el.checked;powerSetDraft(p,&#x27;tasks&#x27;,d.tasks);renderPower();return true;}
