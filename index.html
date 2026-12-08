@@ -3201,7 +3201,7 @@ function settingsMessage(text){q(&#x27;#settings-message&#x27;).textContent=text
 function permissionRecord(){if(!settingsState.permissions[settingsRole])settingsState.permissions[settingsRole]={scopes:settingsDepartments.map(x=&gt;settingsRole===&#x27;システム管理者&#x27;?&#x27;全案件を編集&#x27;:settingsRole===&#x27;部門責任者&#x27;?&#x27;自部門を編集&#x27;:&#x27;自部門を参照&#x27;),export:false,admin:settingsRole===&#x27;システム管理者&#x27;};return settingsState.permissions[settingsRole];}
 function settingsRefreshIcons(){if(typeof lucide!==&#x27;undefined&#x27;)lucide.createIcons({attrs:{width:18,height:18}});}
 function renderSettings(){
- q(&#x27;#settings-session-note&#x27;).hidden=settingsTab===&#x27;masters&#x27;&amp;&amp;pcmUI.screen===&#x27;solar-existing&#x27;;
+ q(&#x27;#settings-session-note&#x27;).hidden=settingsTab===&#x27;masters&#x27;;
  qa(&#x27;[data-setting]&#x27;).forEach(b=&gt;b.setAttribute(&#x27;aria-selected&#x27;,String(b.dataset.setting===settingsTab)));
  const panel=q(&#x27;#settings-demo-detail&#x27;);panel.setAttribute(&#x27;aria-labelledby&#x27;,&#x27;settings-tab-&#x27;+settingsTab);
  if(settingsTab===&#x27;users&#x27;){
@@ -3211,7 +3211,7 @@ function renderSettings(){
  const rec=permissionRecord();
  panel.innerHTML=&#x27;&lt;h3&gt;権限テンプレート&lt;/h3&gt;&lt;div class=&quot;s-settings-row&quot;&gt;&lt;label for=&quot;settings-role&quot;&gt;編集するテンプレート&lt;select id=&quot;settings-role&quot;&gt;&#x27;+settingsOptions([&#x27;部門担当者&#x27;,&#x27;部門責任者&#x27;,&#x27;システム管理者&#x27;],settingsRole)+&#x27;&lt;/select&gt;&lt;/label&gt;&lt;span class=&quot;s-pill&quot;&gt;権限範囲の仮設定&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;s-scroll&quot;&gt;&lt;table class=&quot;s-settings-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;部門画面&lt;/th&gt;&lt;th&gt;閲覧・編集の範囲&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+settingsDepartments.map((d,i)=&gt;&#x27;&lt;tr&gt;&lt;td&gt;&#x27;+d+&#x27;&lt;/td&gt;&lt;td&gt;&lt;label&gt;&lt;span class=&quot;s-label&quot;&gt;&#x27;+d+&#x27;の権限&lt;/span&gt;&lt;select class=&quot;s-scope-control&quot; id=&quot;settings-scope-&#x27;+i+&#x27;&quot;&gt;&#x27;+settingsOptions([&#x27;アクセス不可&#x27;,&#x27;自部門を参照&#x27;,&#x27;自部門を編集&#x27;,&#x27;全案件を参照&#x27;,&#x27;全案件を編集&#x27;],rec.scopes[i])+&#x27;&lt;/select&gt;&lt;/label&gt;&lt;/td&gt;&lt;/tr&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;div class=&quot;s-settings-row&quot;&gt;&lt;label class=&quot;s-checkchoice&quot;&gt;&lt;input id=&quot;settings-export&quot; type=&quot;checkbox&quot; &#x27;+(rec.export?&#x27;checked&#x27;:&#x27;&#x27;)+&#x27;&gt;一覧の出力を許可&lt;/label&gt;&lt;label class=&quot;s-checkchoice&quot;&gt;&lt;input id=&quot;settings-admin&quot; type=&quot;checkbox&quot; &#x27;+(rec.admin?&#x27;checked&#x27;:&#x27;&#x27;)+&#x27;&gt;システム設定の管理を許可&lt;/label&gt;&lt;/div&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; id=&quot;settings-permissions-save&quot;&gt;権限案を画面内で保存&lt;/button&gt;&lt;div class=&quot;s-note&quot;&gt;自部門は利用者の所属部門を指す想定です。ここでの変更は権限テンプレートの操作例で、実際のアクセス制御には適用されません。契約金額・個人情報などの項目単位の権限は別途調整します。&lt;/div&gt;&#x27;;
  }else if(settingsTab===&#x27;masters&#x27;){
- panel.innerHTML=&#x27;&lt;h3&gt;共通マスタ&lt;/h3&gt;&lt;div class=&quot;s-settings-row&quot;&gt;&lt;label for=&quot;settings-master-kind&quot;&gt;マスタの種類&lt;select id=&quot;settings-master-kind&quot;&gt;&#x27;+settingsOptions(Object.keys(settingsState.masters),settingsMaster)+&#x27;&lt;/select&gt;&lt;/label&gt;&lt;span class=&quot;s-pill&quot;&gt;部門共通の選択肢&lt;/span&gt;&lt;p class=&quot;s-muted&quot;&gt;アグリゲーター・設備メーカー・型式・キュービクル仕様の管理元：技術部（サンプル）。電力申請の選択肢と連動。&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;s-scroll&quot;&gt;&lt;table class=&quot;s-settings-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;コード（表示例）&lt;/th&gt;&lt;th&gt;名称&lt;/th&gt;&lt;th&gt;状態&lt;/th&gt;&lt;th&gt;操作&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+settingsState.masters[settingsMaster].map((x,i)=&gt;&#x27;&lt;tr&gt;&lt;td&gt;M-&#x27;+String(i+1).padStart(3,&#x27;0&#x27;)+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+escapeText(typeof x===&#x27;string&#x27;?x:x.name)+&#x27;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;s-pill &#x27;+(typeof x===&#x27;string&#x27;||x.active?&#x27;s-good&#x27;:&#x27;s-warn&#x27;)+&#x27;&quot;&gt;&#x27;+(typeof x===&#x27;string&#x27;||x.active?&#x27;有効&#x27;:&#x27;停止中&#x27;)+&#x27;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-master-toggle=&quot;&#x27;+i+&#x27;&quot;&gt;&#x27;+(typeof x===&#x27;string&#x27;||x.active?&#x27;停止&#x27;:&#x27;再開&#x27;)+&#x27;&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;div class=&quot;s-form&quot; style=&quot;margin-top:18px&quot;&gt;&lt;label class=&quot;s-label&quot; for=&quot;settings-master-name&quot;&gt;&#x27;+escapeText(settingsMaster)+&#x27;の名称を追加&lt;/label&gt;&lt;div class=&quot;s-settings-row&quot;&gt;&lt;input id=&quot;settings-master-name&quot; placeholder=&quot;新しい名称&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; id=&quot;settings-master-add&quot;&gt;画面内で追加&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;s-note&quot;&gt;既存データの削除は行わず、有効・停止で管理する案です。実際のマスタ管理元と編集担当、営業・電力申請等の入力欄への反映は今後確定します。&lt;/div&gt;&#x27;;
+ panel.innerHTML=&#x27;&lt;h3&gt;共通マスタ&lt;/h3&gt;&lt;div class=&quot;s-settings-row&quot;&gt;&lt;label for=&quot;settings-master-kind&quot;&gt;マスタの種類&lt;select id=&quot;settings-master-kind&quot;&gt;&#x27;+settingsOptions(Object.keys(settingsState.masters),settingsMaster)+&#x27;&lt;/select&gt;&lt;/label&gt;&lt;span class=&quot;s-pill&quot;&gt;部門共通の選択肢&lt;/span&gt;&lt;p class=&quot;s-muted&quot;&gt;アグリゲーター・設備メーカー・型式・キュービクル仕様の管理元：技術部（サンプル）。電力申請の選択肢と連動。&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;s-scroll&quot;&gt;&lt;table class=&quot;s-settings-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;コード（表示例）&lt;/th&gt;&lt;th&gt;名称&lt;/th&gt;&lt;th&gt;状態&lt;/th&gt;&lt;th&gt;操作&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+settingsState.masters[settingsMaster].map((x,i)=&gt;&#x27;&lt;tr&gt;&lt;td&gt;M-&#x27;+String(i+1).padStart(3,&#x27;0&#x27;)+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+escapeText(typeof x===&#x27;string&#x27;?x:x.name)+&#x27;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;s-pill &#x27;+(typeof x===&#x27;string&#x27;||x.active?&#x27;s-good&#x27;:&#x27;s-warn&#x27;)+&#x27;&quot;&gt;&#x27;+(typeof x===&#x27;string&#x27;||x.active?&#x27;有効&#x27;:&#x27;停止中&#x27;)+&#x27;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-master-toggle=&quot;&#x27;+i+&#x27;&quot;&gt;&#x27;+(typeof x===&#x27;string&#x27;||x.active?&#x27;停止&#x27;:&#x27;再開&#x27;)+&#x27;&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;div class=&quot;s-form&quot; style=&quot;margin-top:18px&quot;&gt;&lt;label class=&quot;s-label&quot; for=&quot;settings-master-name&quot;&gt;&#x27;+escapeText(settingsMaster)+&#x27;の名称を追加&lt;/label&gt;&lt;div class=&quot;s-settings-row&quot;&gt;&lt;input id=&quot;settings-master-name&quot; placeholder=&quot;新しい名称&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; id=&quot;settings-master-add&quot;&gt;追加&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;s-note&quot;&gt;既存データの削除は行わず、有効・停止で管理する案です。実際のマスタ管理元と編集担当、営業・電力申請等の入力欄への反映は今後確定します。&lt;/div&gt;&#x27;;
  }else if(settingsTab===&#x27;connections&#x27;){
  const c=settingsState.connections[settingsConnection]||{direction:&#x27;参照のみ&#x27;,frequency:&#x27;手動確認&#x27;,reference:&#x27;&#x27;};
  const descriptions={&#x27;ANDPAD&#x27;:&#x27;工事の予定・実績と案件番号の対応を共有する想定。&#x27;,&#x27;Google Drive&#x27;:&#x27;契約書・申請書・回答書などの保管先を共有する想定。&#x27;,&#x27;会計システム&#x27;:&#x27;請求・入金・支払情報を参照する想定。&#x27;,&#x27;Slack&#x27;:&#x27;案件の共有・期限通知を送る想定。&#x27;};
@@ -3235,8 +3235,8 @@ function settingsHandleClick(b){
   settingsUserEdit=null;settingsLog(&#x27;ユーザーを追加・更新&#x27;);renderSettings();settingsMessage(&#x27;ユーザー情報を画面内で保存しました。招待メールは送信されません。&#x27;);return true;
  }
  if(b.id===&#x27;settings-permissions-save&#x27;){const r=permissionRecord();r.scopes=settingsDepartments.map((_,i)=&gt;q(&#x27;#settings-scope-&#x27;+i).value);r.export=q(&#x27;#settings-export&#x27;).checked;r.admin=q(&#x27;#settings-admin&#x27;).checked;settingsLog(settingsRole+&#x27; の権限案を保存&#x27;);settingsMessage(&#x27;権限テンプレートを画面内で保存しました。実際のアクセス制御は変更されません。&#x27;);return true;}
- if(b.id===&#x27;settings-master-add&#x27;){const name=q(&#x27;#settings-master-name&#x27;).value.trim(),list=settingsState.masters[settingsMaster];if(!name){settingsMessage(&#x27;追加する名称を入力してください。&#x27;);return true;}if(list.some(x=&gt;(typeof x===&#x27;string&#x27;?x:x.name)===name)){settingsMessage(&#x27;同じ名称が既に登録されています。&#x27;);return true;}list.push({name,active:true});settingsLog(settingsMaster+&#x27;マスタに追加&#x27;);renderSettings();settingsMessage(&#x27;マスタを画面内で追加しました。&#x27;);return true;}
- if(b.dataset.masterToggle!==undefined){const list=settingsState.masters[settingsMaster],i=Number(b.dataset.masterToggle);if(typeof list[i]===&#x27;string&#x27;)list[i]={name:list[i],active:true};list[i].active=!list[i].active;settingsLog(&#x27;マスタの状態を変更&#x27;);renderSettings();settingsMessage(&#x27;マスタの状態を画面内で変更しました。&#x27;);return true;}
+ if(b.id===&#x27;settings-master-add&#x27;){const name=q(&#x27;#settings-master-name&#x27;).value.trim(),list=settingsState.masters[settingsMaster];if(!name){settingsMessage(&#x27;追加する名称を入力してください。&#x27;);return true;}if(list.some(x=&gt;(typeof x===&#x27;string&#x27;?x:x.name)===name)){settingsMessage(&#x27;同じ名称が既に登録されています。&#x27;);return true;}lifecycleTransaction(()=&gt;{list.push({name,active:true});},()=&gt;{settingsLog(settingsMaster+&#x27;マスタに追加&#x27;);renderSettings();settingsMessage(&#x27;マスタに追加しました。&#x27;);});return true;}
+ if(b.dataset.masterToggle!==undefined){const list=settingsState.masters[settingsMaster],i=Number(b.dataset.masterToggle);lifecycleTransaction(()=&gt;{if(typeof list[i]===&#x27;string&#x27;)list[i]={name:list[i],active:true};list[i].active=!list[i].active;},()=&gt;{settingsLog(&#x27;マスタの状態を変更&#x27;);renderSettings();settingsMessage(&#x27;マスタの状態を保存しました。&#x27;);});return true;}
  if(b.id===&#x27;settings-connection-save&#x27;){settingsState.connections[settingsConnection]={direction:q(&#x27;#settings-connection-direction&#x27;).value,frequency:q(&#x27;#settings-connection-frequency&#x27;).value,reference:q(&#x27;#settings-connection-reference&#x27;).value.trim()};settingsLog(settingsConnection+&#x27; の連携案を保存&#x27;);settingsMessage(&#x27;連携設定案を画面内で保存しました。未接続の状態です。&#x27;);return true;}
  if(b.id===&#x27;settings-connection-check&#x27;){settingsMessage(&#x27;選択内容を確認しました。外部サービスへの接続テストは実行していません。&#x27;);return true;}
  if(b.id===&#x27;settings-general-save&#x27;){const name=q(&#x27;#settings-system-name&#x27;).value.trim();if(!name){settingsMessage(&#x27;システムの表示名を入力してください。&#x27;);return true;}settingsState.general={name,notice:q(&#x27;#settings-notice-timing&#x27;).value,channel:q(&#x27;#settings-notice-channel&#x27;).value};q(&#x27;.s-brand&#x27;).textContent=name;settingsLog(&#x27;基本設定を保存&#x27;);renderSettings();settingsMessage(&#x27;表示名・通知設定案を画面内で保存しました。&#x27;);return true;}
@@ -3684,9 +3684,9 @@ const lifecycleOriginalPrimary=homePrimary;
 homePrimary=function(r){return r.source.lifecycleManaged&amp;&amp;r.business!==&#x27;battery&#x27;?{dept:&#x27;realestate&#x27;,...homeDepartmentInfo(&#x27;realestate&#x27;,r)}:lifecycleOriginalPrimary(r);};
 function lifecycleSources(){return [...new Set(Object.keys(departmentBusinesses).flatMap(b=&gt;homeBusinessCases(b).map(r=&gt;r.source)))];}
 function lifecycleBusiness(s){return s.businessId||Object.keys(departmentBusinesses).find(b=&gt;homeBusinessCases(b).some(r=&gt;r.source===s))||&#x27;solar&#x27;;}
-function lifecycleInsert(s){if(lifecycleSources().some(c=&gt;c.internalId===s.internalId))return;if(s.maintenanceOnly){maintenanceOnlyCases.push(s);if(s.businessId===&#x27;battery&#x27;)batteryCaseMap[s.id]=s;return;}if(s.businessId===&#x27;battery&#x27;){batteryCases.push(s);batteryCaseMap[s.id]=s;powerData[s.id]=s.power;}else{projects.push(s);salesMembership[s.id]=[s.businessId];}for(const [d] of homeDepartments.filter(([d])=&gt;d!==&#x27;power&#x27;)){if(s.businessId===&#x27;battery&#x27;){if(batteryDepartmentStores[d])batteryDepartmentStores[d].records.push(lifecycleDepartmentRecord(s,d));}else{if(!departmentStores[d])departmentStores[d]={records:d===&#x27;legal&#x27;?projects.filter(p=&gt;p!==s).map(p=&gt;departmentRecord(p.id,p.businessId||&#x27;solar&#x27;)):(departmentConfigs[d].samples||[]).map(lifecycleClone),drafts:{},baselines:{},bad:{}};departmentStores[d].records.push(lifecycleDepartmentRecord(s,d));}}}
+function lifecycleInsert(s,sources){if((sources||lifecycleSources()).some(c=&gt;c.internalId===s.internalId))return;if(s.maintenanceOnly){maintenanceOnlyCases.push(s);if(s.businessId===&#x27;battery&#x27;)batteryCaseMap[s.id]=s;return;}if(s.businessId===&#x27;battery&#x27;){batteryCases.push(s);batteryCaseMap[s.id]=s;powerData[s.id]=s.power;}else{projects.push(s);salesMembership[s.id]=[s.businessId];}for(const [d] of homeDepartments.filter(([d])=&gt;d!==&#x27;power&#x27;)){if(s.businessId===&#x27;battery&#x27;){if(batteryDepartmentStores[d])batteryDepartmentStores[d].records.push(lifecycleDepartmentRecord(s,d));}else{if(!departmentStores[d])departmentStores[d]={records:d===&#x27;legal&#x27;?projects.filter(p=&gt;p!==s).map(p=&gt;departmentRecord(p.id,p.businessId||&#x27;solar&#x27;)):(departmentConfigs[d].samples||[]).map(lifecycleClone),drafts:{},baselines:{},bad:{}};departmentStores[d].records.push(lifecycleDepartmentRecord(s,d));}}}
 function lifecycleDepartmentRecord(s,d){return departmentRecord(s.id,s.businessId,s.departments[d],{businessScope:s.businessId===&#x27;battery&#x27;?&#x27;battery&#x27;:undefined,assets:s.assets,inspections:s.records.inspections,incidents:s.records.incidents});}
-function lifecycleRestore(data){if(!data)return;for(const saved of data.cases||[]){let s=lifecycleSources().find(c=&gt;c.internalId===saved.internalId);if(s)lifecycleMerge(s,saved);else if(saved.lifecycleManaged){s=lifecycleClone(saved);lifecycleInsert(s);}if(s?.lifecycleAdopted&amp;&amp;!projects.includes(s)){projects.push(s);salesMembership[s.id]=[s.businessId||&#x27;solar&#x27;];}if(s?.businessId===&#x27;battery&#x27;&amp;&amp;!s.maintenanceOnly)powerData[s.id]=s.power;}
+function lifecycleRestore(data){if(!data)return;const sources=lifecycleSources();for(const saved of data.cases||[]){let s=sources.find(c=&gt;c.internalId===saved.internalId);if(s)lifecycleMerge(s,saved);else if(saved.lifecycleManaged){s=lifecycleClone(saved);lifecycleInsert(s,sources);sources.push(s);}if(s?.lifecycleAdopted&amp;&amp;!projects.includes(s)){projects.push(s);salesMembership[s.id]=[s.businessId||&#x27;solar&#x27;];}if(s?.businessId===&#x27;battery&#x27;&amp;&amp;!s.maintenanceOnly)powerData[s.id]=s.power;}
  for(const [d,stored] of Object.entries(data.batteryStores||{})){const store=batteryStore(d);for(const r of stored){const target=store.records.find(x=&gt;x.id===r.id);if(target)lifecycleMerge(target,r);}for(const r of store.records)r.values=batteryCaseMap[r.id].departments[d];}
  for(const [d,stored] of Object.entries(data.departmentStores||{})){if(!departmentStores[d])departmentStores[d]={records:[],drafts:{},baselines:{},bad:{}};for(const saved of stored){let r=departmentStores[d].records.find(x=&gt;x.id===saved.id);if(r)lifecycleMerge(r,saved);else departmentStores[d].records.push(lifecycleClone(saved));if(departmentCase(saved.id)?.lifecycleManaged)departmentStores[d].records.find(x=&gt;x.id===saved.id).values=departmentCase(saved.id).departments[d];}}
  lifecycleMerge(requests,data.requests||{});lifecycleMerge(legalData,data.legalData||{});lifecycleMerge(departmentSalesRecords,data.salesRecords||{});
@@ -5138,7 +5138,7 @@ function pcmMigrateBuffers(){for(const buffer of Object.values(pcuBuffers))for(c
 // Capture old names before replacing the initial supplier lookup with the saved master names.
 pcmMigrateOrders();pcmMigrateBuffers();pcmSyncSuppliers();
 const pcmSnapshot=lifecycleSnapshot;lifecycleSnapshot=function(){return {...pcmSnapshot(),masterData:lifecycleClone(pcmData)};};
-const pcmRollback=lifecycleRollback;lifecycleRollback=function(snapshot,drafts){if(snapshot.masterData)pcmData=lifecycleClone(snapshot.masterData);pcmSyncSuppliers();pcmRollback(snapshot,drafts);};
+const pcmRollback=lifecycleRollback;lifecycleRollback=function(snapshot,drafts){if(snapshot.masterData)pcmData=lifecycleClone(snapshot.masterData);csvBindCommon();pcmSyncSuppliers();pcmRollback(snapshot,drafts);};
 const pcmOriginalSeed=pcSeed;pcSeed=function(){const data=pcmOriginalSeed();for(const o of data.orders){o.supplierNameAtOrder=o.supplierNameAtOrder||pcmData.suppliers.find(s=&gt;s.id===o.supplier)?.name||o.supplier;const matches=pcmData.employees.filter(e=&gt;e.name===o.owner);o.ownerEmployeeId=matches.length===1?matches[0].id:&#x27;&#x27;;if(matches.length===1)o.ownerDepartmentAtOrder=matches[0].department;}return data;};
 const pcmSupplier=id=&gt;pcmData.suppliers.find(s=&gt;s.id===id);
 const pcmEmployee=id=&gt;pcmData.employees.find(e=&gt;e.id===id);
@@ -5723,11 +5723,11 @@ function solarRefreshCandidates(){
  if(key!==solarEditor.candidateKey){solarEditor.candidateKey=key;host.innerHTML=html;}
  return {exact,similar};
 }
-function solarCreateCase(section,values){
+function solarCreateCase(section,values,assignedNumber){
  const existing=section===&#x27;existing&#x27;;
  if(existing&amp;&amp;!solarMasterActive())throw new Error(&#x27;既設案件の初回登録は設定のマスター管理から行ってください。&#x27;);
  lifecycleState.origin=existing?&#x27;settings&#x27;:&#x27;power&#x27;;
- const number=lifecycleNextNumber(existing?&#x27;P&#x27;:&#x27;G&#x27;);
+ const number=assignedNumber||lifecycleNextNumber(existing?&#x27;P&#x27;:&#x27;G&#x27;);
  const source=lifecycleNewSource({name:values.name,prefecture:&#x27;&#x27;,city:&#x27;&#x27;,street:values.address,business:&#x27;solar&#x27;,
   owner:values.owner||approvalUser().name,broker:values.broker||&#x27;&#x27;,memo:&#x27;&#x27;,files:[]},number);
  source.common.address=values.address;
@@ -5772,6 +5772,18 @@ function solarStoreNew(s,values){
  Object.assign(v,{&#x27;7&#x27;:name,&#x27;追加1&#x27;:address,owner,brokers:broker});
  s.powerLinked=true;
 }
+function solarStoreFields(s,section,values){
+ s.power||={};
+ s.power.values||={};
+ const {name,address,certificationId,...equipment}=values;
+ solarSetIdentity(s,{name,address});
+ solarRecordCertification(s.power,solarCertificationId(s),certificationId,approvalNow());
+ s.power.solarCertificationId=certificationId;
+ if(section===&#x27;existing&#x27;)s.power.solarExisting=equipment;
+ else solarStoreNew(s,values);
+ s.power.history||=[];
+ powerLog(s.power,solarSectionLabels[section]+&#x27;を保存&#x27;);
+}
 async function solarSave(){
  if(lifecycleState.busy)return;
  const {section,source,baseline}=solarEditor;
@@ -5801,16 +5813,7 @@ async function solarSave(){
  await lifecycleTransaction(()=&gt;{
   if(source&amp;&amp;baseline!==JSON.stringify(solarSaved(source,section)))throw new Error(&#x27;案件が更新されました。フォームを開き直してください。&#x27;);
   const s=source||solarCreateCase(section,values);
-  s.power||={};
-  s.power.values||={};
-  const {name,address,certificationId,...equipment}=values;
-  solarSetIdentity(s,{name,address});
-  solarRecordCertification(s.power,solarCertificationId(s),certificationId,approvalNow());
-  s.power.solarCertificationId=certificationId;
-  if(section===&#x27;existing&#x27;)s.power.solarExisting=equipment;
-  else solarStoreNew(s,values);
-  s.power.history||=[];
-  powerLog(s.power,solarSectionLabels[section]+&#x27;を保存&#x27;);
+  solarStoreFields(s,section,values);
   return s;
  },s=&gt;{
   lifecycleDialog.close();
@@ -5939,6 +5942,327 @@ lifecycleStyle.textContent+=`
 }
 .lc-dialog:has(#solar-duplicates,#solar-search-results) form{max-height:calc(var(--solar-dialog-room) - 2px)}
 `;
+
+// Each CSV uses the field names shown in its corresponding master.
+const csvColumns={
+ &#x27;solar-existing&#x27;:[[&#x27;number&#x27;,&#x27;案件番号&#x27;],...solarFields.existing.map(([k,label])=&gt;[k,label.replace(/\s/g,&#x27;&#x27;)])],
+ employees:[[&#x27;code&#x27;,&#x27;社員コード&#x27;],[&#x27;name&#x27;,&#x27;氏名&#x27;],[&#x27;department&#x27;,&#x27;所属部署&#x27;],[&#x27;active&#x27;,&#x27;有効状態&#x27;],[&#x27;memo&#x27;,&#x27;備考&#x27;]],
+ suppliers:[[&#x27;code&#x27;,&#x27;仕入先コード&#x27;],[&#x27;name&#x27;,&#x27;会社名&#x27;],[&#x27;contact&#x27;,&#x27;窓口担当者&#x27;],[&#x27;email&#x27;,&#x27;メールアドレス&#x27;],[&#x27;phone&#x27;,&#x27;電話番号&#x27;],[&#x27;active&#x27;,&#x27;有効状態&#x27;],[&#x27;memo&#x27;,&#x27;備考&#x27;]],
+ assignees:[[&#x27;employeeCode&#x27;,&#x27;社員コード&#x27;],[&#x27;sort&#x27;,&#x27;表示順&#x27;],[&#x27;active&#x27;,&#x27;有効状態&#x27;]],
+ customers:[[&#x27;code&#x27;,&#x27;顧客コード&#x27;],[&#x27;name&#x27;,&#x27;顧客名&#x27;],[&#x27;kana&#x27;,&#x27;フリガナ&#x27;],[&#x27;type&#x27;,&#x27;顧客区分&#x27;],[&#x27;postal&#x27;,&#x27;郵便番号&#x27;],[&#x27;address&#x27;,&#x27;住所&#x27;],[&#x27;phone&#x27;,&#x27;電話番号&#x27;],[&#x27;salesCode&#x27;,&#x27;営業担当者の社員コード&#x27;],[&#x27;active&#x27;,&#x27;有効状態&#x27;],[&#x27;memo&#x27;,&#x27;備考&#x27;]],
+ legacy:[[&#x27;name&#x27;,&#x27;名称&#x27;],[&#x27;active&#x27;,&#x27;有効状態&#x27;]]
+};
+const csvRequired={&#x27;solar-existing&#x27;:[&#x27;name&#x27;],employees:[&#x27;code&#x27;,&#x27;name&#x27;],suppliers:[&#x27;code&#x27;,&#x27;name&#x27;],customers:[&#x27;name&#x27;],assignees:[&#x27;employeeCode&#x27;],legacy:[&#x27;name&#x27;]};
+const csvCommonNames=Object.keys(settingsState.masters).filter(k=&gt;k!==&#x27;顧客&#x27;);
+function csvBindCommon(){
+ pcmData.commonMasters||={};
+ for(const name of csvCommonNames){
+  pcmData.commonMasters[name]||=lifecycleClone(settingsState.masters[name]);
+  settingsState.masters[name]=pcmData.commonMasters[name];
+ }
+}
+csvBindCommon();
+const csvMasterName=kind=&gt;kind===&#x27;solar-existing&#x27;?&#x27;太陽光の既設案件&#x27;:kind===&#x27;legacy&#x27;?settingsMaster:pcmKinds[kind].label;
+let csvSession=null;
+
+function csvParse(text){
+ const rows=[];
+ let cells=[],value=&#x27;&#x27;,quoted=false,closed=false,line=1,start=1;
+ function endRow(){
+  cells.push(value.trim());
+  if(cells.some(s=&gt;s!==&#x27;&#x27;))rows.push({line:start,cells});
+  cells=[];value=&#x27;&#x27;;closed=false;
+ }
+ text=text.replace(/^\uFEFF/,&#x27;&#x27;).replace(/\r\n?/g,&#x27;\n&#x27;);
+ for(let i=0;i&lt;text.length;i++){
+  const ch=text[i];
+  if(quoted){
+   if(ch===&#x27;&quot;&#x27;){
+    if(text[i+1]===&#x27;&quot;&#x27;){value+=&#x27;&quot;&#x27;;i++;}else{quoted=false;closed=true;}
+   }else{value+=ch;if(ch===&#x27;\n&#x27;)line++;}
+  }else if(ch===&#x27;,&#x27;){cells.push(value.trim());value=&#x27;&#x27;;closed=false;}
+  else if(ch===&#x27;\n&#x27;){endRow();start=++line;}
+  else if(ch===&#x27;&quot;&#x27;&amp;&amp;!value&amp;&amp;!closed)quoted=true;
+  else if(closed||ch===&#x27;&quot;&#x27;)throw new Error(line+&#x27;行目の引用符の位置を確認してください。&#x27;);
+  else value+=ch;
+ }
+ if(quoted)throw new Error(start+&#x27;行目の引用符が閉じていません。&#x27;);
+ endRow();
+ return rows;
+}
+function csvReadRows(text,kind){
+ const [header,...rows]=csvParse(text);
+ if(!header||!rows.length)throw new Error(&#x27;見出しの下にデータを1行以上入力してください。&#x27;);
+ const labels=new Map(csvColumns[kind].map(([key,label])=&gt;[label,key]));
+ const keys=header.cells.map(label=&gt;labels.get(label));
+ const unknown=header.cells.filter(label=&gt;!labels.has(label));
+ if(unknown.length)throw new Error(&#x27;テンプレートにない列があります：&#x27;+unknown.map(v=&gt;v||&#x27;（空欄）&#x27;).join(&#x27;、&#x27;));
+ if(new Set(keys).size!==keys.length)throw new Error(&#x27;同じ列名が複数あります。&#x27;);
+ const missing=csvColumns[kind].filter(([k])=&gt;csvRequired[kind].includes(k)&amp;&amp;!keys.includes(k));
+ if(missing.length)throw new Error(&#x27;必要な列がありません：&#x27;+missing.map(f=&gt;f[1]).join(&#x27;、&#x27;));
+ return rows.map(({line,cells})=&gt;({line,values:Object.fromEntries(keys.map((k,i)=&gt;[k,cells[i]||&#x27;&#x27;])),
+  error:cells.length===keys.length?&#x27;&#x27;:&#x27;見出しと列数が異なります。&#x27;}));
+}
+function csvActive(value){
+ if([&#x27;&#x27;,&#x27;有効&#x27;,&#x27;1&#x27;,&#x27;true&#x27;].includes((value||&#x27;&#x27;).toLowerCase()))return true;
+ if([&#x27;無効&#x27;,&#x27;停止&#x27;,&#x27;停止中&#x27;,&#x27;0&#x27;,&#x27;false&#x27;].includes(value.toLowerCase()))return false;
+ throw new Error(&#x27;有効状態は「有効」または「無効」で指定してください。&#x27;);
+}
+function csvEmployeeId(code){
+ const employee=pcmData.employees.find(e=&gt;pcmKey(e.code)===pcmKey(code));
+ if(!employee?.active)throw new Error(&#x27;有効な社員コードを指定してください。&#x27;);
+ return employee.id;
+}
+function csvSolarValues(v){
+ const result={};
+ for(const [key,label,type] of solarFields.existing){
+  let value=v[key]||&#x27;&#x27;;
+  if(value){
+   if(Array.isArray(type)&amp;&amp;!type.includes(value))throw new Error(label+&#x27;の選択肢を確認してください。&#x27;);
+   if(type===&#x27;date&#x27;){
+    const parts=/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(value);
+    if(!parts)throw new Error(label+&#x27;は年月日（例：2026/12/08）で指定してください。&#x27;);
+    value=parts[1]+&#x27;-&#x27;+parts[2].padStart(2,&#x27;0&#x27;)+&#x27;-&#x27;+parts[3].padStart(2,&#x27;0&#x27;);
+    const date=new Date(value+&#x27;T00:00:00Z&#x27;);
+    if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==value)throw new Error(label+&#x27;の日付を確認してください。&#x27;);
+   }else if(type===&#x27;number&#x27;||type===&#x27;integer&#x27;){
+    const numeric=value.normalize(&#x27;NFKC&#x27;);
+    if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(numeric))throw new Error(label+&#x27;の数値を確認してください。&#x27;);
+    value=Number(numeric.replaceAll(&#x27;,&#x27;,&#x27;&#x27;));
+    if(!Number.isFinite(value)||(type===&#x27;integer&#x27;&amp;&amp;(!Number.isSafeInteger(value)||value&lt;1)))throw new Error(label+&#x27;の数値を確認してください。&#x27;);
+   }
+  }
+  if(!type&amp;&amp;value.length&gt;300)throw new Error(label+&#x27;は300文字以内で入力してください。&#x27;);
+  result[key]=value;
+ }
+ if(v.number&amp;&amp;!/^P-\d{5}$/.test(pcmKey(v.number)))throw new Error(&#x27;既設の自社正式案件にはP番号（例：P-00001）を指定してください。&#x27;);
+ return result;
+}
+// Use separate namespaces for each matching criterion so codes cannot collide with names.
+function csvKeys(kind,v){
+ let pairs;
+ if(kind===&#x27;solar-existing&#x27;)pairs=[[&#x27;案件番号&#x27;,pcmKey(v.number)],[&#x27;設備認定ID&#x27;,lifecycleNormalize(v.certificationId)],[&#x27;案件名称&#x27;,solarProjectName(v.name)],[&#x27;案件住所&#x27;,solarMatchText(v.address)]];
+ else if(kind===&#x27;customers&#x27;)pairs=[[&#x27;顧客コード&#x27;,pcmKey(v.code)],[&#x27;顧客名&#x27;,csmNormalize(v.name)],[&#x27;フリガナ&#x27;,csmNormalize(v.kana)],[&#x27;電話番号&#x27;,csmPhone(v.phone)]];
+ else if(kind===&#x27;assignees&#x27;)pairs=[[&#x27;社員コード&#x27;,pcmKey(v.employeeCode)]];
+ else if(kind===&#x27;legacy&#x27;)pairs=[[&#x27;名称&#x27;,pcmKey(v.name)]];
+ else pairs=[[csvColumns[kind][0][1],pcmKey(v.code)]];
+ return pairs.filter(([,value])=&gt;value).map(([label,value])=&gt;label+&#x27;=&#x27;+value);
+}
+function csvExistingKeys(kind){
+ const keys=new Map();
+ const add=(v,ref)=&gt;{for(const k of csvKeys(kind,v))if(!keys.has(k))keys.set(k,ref);};
+ if(kind===&#x27;solar-existing&#x27;){
+  for(const s of lifecycleSources()){
+   for(const number of [s.id,s.formalNumber,s.baseNumber,approvalNumber(s),...(s.previousNumbers||[]),...(s.changeHistory||[]).map(h=&gt;h.number)]){
+    if(number){add({number},approvalNumber(s));add({number:number.replace(/^(P-\d{5})-\d+$/,&#x27;$1&#x27;)},approvalNumber(s));}
+   }
+   if(lifecycleBusiness(s)===&#x27;solar&#x27;){
+    add(solarIdentity(s),approvalNumber(s));
+    for(const c of s.power?.solarCertificationHistory||[]){add({certificationId:c.before},approvalNumber(s));add({certificationId:c.after},approvalNumber(s));}
+   }
+  }
+  for(const number of approvalUsedNumbers)add({number},number);
+ }else if(kind===&#x27;legacy&#x27;){
+  for(const entry of settingsState.masters[settingsMaster]){
+   const name=typeof entry===&#x27;string&#x27;?entry:entry.name;add({name},name);
+  }
+ }else for(const r of pcmRecords(kind)){
+  if(kind===&#x27;assignees&#x27;){const code=pcmEmployee(r.employeeId)?.code;add({employeeCode:code},code);}
+  else add(r,r.code);
+ }
+ return keys;
+}
+function csvBuild(kind,v){
+ for(const [key,label] of csvColumns[kind])if(csvRequired[kind].includes(key)&amp;&amp;!v[key])throw new Error(label+&#x27;は必須です。&#x27;);
+ if(kind===&#x27;solar-existing&#x27;)return csvSolarValues(v);
+ if(kind===&#x27;legacy&#x27;)return {name:v.name,active:csvActive(v.active)};
+ const row=pcmBlank(kind);
+ for(const [key] of csvColumns[kind])if(Object.hasOwn(row,key)&amp;&amp;v[key])row[key]=v[key];
+ row.active=csvActive(v.active);
+ if(kind===&#x27;assignees&#x27;)row.employeeId=csvEmployeeId(v.employeeCode);
+ if(kind===&#x27;customers&#x27;){
+  row.salesEmployeeId=v.salesCode?csvEmployeeId(v.salesCode):&#x27;&#x27;;
+  csmValidateCustomer(row,null);
+ }else pcmValidate(kind,row);
+ return row;
+}
+function csvReview(kind,input){
+ const used=csvExistingKeys(kind),counts=new Map();
+ const keyed=input.map(row=&gt;({...row,keys:csvKeys(kind,row.values)}));
+ for(const row of keyed)for(const key of row.keys){
+  if(!counts.has(key))counts.set(key,[]);
+  counts.get(key).push(row.line);
+ }
+ return keyed.map(row=&gt;{
+  const hits=row.keys.filter(k=&gt;used.has(k)||counts.get(k).length&gt;1);
+  if(row.error)return {...row,status:&#x27;入力エラー&#x27;,reason:row.error};
+  if(hits.length){
+   const matches=new Map();
+   for(const key of hits){
+    const lines=counts.get(key),other=lines[0]===row.line?lines[1]:lines[0];
+    const target=used.has(key)?&#x27;登録済み（&#x27;+used.get(key)+&#x27;）&#x27;:&#x27;CSVの&#x27;+other+&#x27;行目&#x27;;
+    if(!matches.has(target))matches.set(target,[]);
+    matches.get(target).push(key.split(&#x27;=&#x27;)[0]);
+   }
+   const reason=[...matches].map(([target,labels])=&gt;target+&#x27;と&#x27;+labels.join(&#x27;・&#x27;)+&#x27;が一致&#x27;).join(&#x27; ／ &#x27;);
+   return {...row,status:&#x27;重複候補&#x27;,reason};
+  }
+  try{return {...row,status:&#x27;新規&#x27;,record:csvBuild(kind,row.values)};}
+  catch(e){return {...row,status:&#x27;入力エラー&#x27;,reason:e.message};}
+ });
+}
+function csvInsert(kind,row,number){
+ const v=row.record;
+ if(kind===&#x27;solar-existing&#x27;){
+  const s=solarCreateCase(&#x27;existing&#x27;,v,number);
+  solarStoreFields(s,&#x27;existing&#x27;,v);
+ }else if(kind===&#x27;legacy&#x27;)settingsState.masters[settingsMaster].push(v);
+ else if(kind===&#x27;customers&#x27;){
+  v.id=pcId(&#x27;customer&#x27;);v.code=csmNextCode();pcmData.customerSequence=Number(v.code.slice(4));pcmData.customers.push(v);
+ }else{
+  v.id=pcId({employees:&#x27;employee&#x27;,suppliers:&#x27;supplier&#x27;,assignees:&#x27;assignee&#x27;}[kind]);
+  pcmRecords(kind).push(v);
+ }
+}
+function csvCommit(s){
+ if(!s?.rows||s!==csvSession||lifecycleState.busy)return;
+ const kind=s.kind, solar=kind===&#x27;solar-existing&#x27;;
+ if(solar&amp;&amp;!q(&#x27;#master-csv-formal&#x27;).checked)return;
+ const error=q(&#x27;#lc-error&#x27;);
+ const signature=rows=&gt;JSON.stringify(rows.map(r=&gt;[r.line,r.status,r.reason]));
+ lifecycleTransaction(()=&gt;{
+  if(!lifecycleDialog.open||approvalPage!==&#x27;settings&#x27;||settingsTab!==&#x27;masters&#x27;||pcmUI.screen!==kind||csvMasterName(kind)!==s.label)throw new Error(&#x27;対象のマスターを開き直してください。&#x27;);
+  const reviewed=csvReview(kind,s.input);
+  if(signature(reviewed)!==signature(s.rows)){s.rows=reviewed;csvPreview(s);throw new Error(&#x27;判定が変わりました。プレビューを再確認してください。&#x27;);}
+  const inserts=reviewed.filter(r=&gt;r.status===&#x27;新規&#x27;);
+  if(!inserts.length)throw new Error(&#x27;取り込める行がありません。&#x27;);
+  const reserved=new Set(solar?s.input.map(r=&gt;pcmKey(r.values.number)).filter(Boolean):[]);
+  let next=solar&amp;&amp;inserts.some(r=&gt;!r.values.number)?Number(lifecycleNextNumber(&#x27;P&#x27;).slice(2)):0;
+  for(const row of inserts){
+   let number=pcmKey(row.values.number);
+   if(solar&amp;&amp;!number){
+    do{if(next&gt;99999)throw new Error(&#x27;5桁の案件番号の上限に達しています。&#x27;);number=&#x27;P-&#x27;+String(next++).padStart(5,&#x27;0&#x27;);}while(reserved.has(number));
+   }
+   csvInsert(kind,row,number);
+  }
+  if(kind===&#x27;suppliers&#x27;)pcmSyncSuppliers();
+  return inserts.length;
+ },count=&gt;{
+  csvSession=null;lifecycleDialog.close();renderSettings();
+  settingsMessage(s.label+&#x27;に&#x27;+count+&#x27;件を取り込みました。&#x27;);
+ },e=&gt;{error.textContent=e.message;});
+}
+const csvFilters=[&#x27;すべて&#x27;,&#x27;新規&#x27;,&#x27;重複候補&#x27;,&#x27;入力エラー&#x27;];
+function csvTableView(s){
+ const rows=s.rows.filter(r=&gt;s.filter===&#x27;すべて&#x27;||s.filter===r.status);
+ const solar=s.kind===&#x27;solar-existing&#x27;;
+ const headers=[&#x27;CSV行&#x27;,solar?&#x27;案件名称&#x27;:&#x27;名称・コード&#x27;,...(solar?[&#x27;案件番号・設備認定ID&#x27;]:[]),&#x27;判定&#x27;,&#x27;確認内容&#x27;];
+ const body=rows.map(r=&gt;{
+  const v=r.values;
+  const badge=&#x27;&lt;span class=&quot;csv-tag csv-tag-&#x27;+csvFilters.indexOf(r.status)+&#x27;&quot;&gt;&#x27;+r.status+&#x27;&lt;/span&gt;&#x27;;
+  const desc=r.reason||(solar&amp;&amp;!v.number?&#x27;P番号を自動発行&#x27;:&#x27;登録できます&#x27;);
+  return [r.line,lifecycleEsc(v.name||v.employeeCode||v.code||&#x27;—&#x27;),
+   ...(solar?[lifecycleEsc([v.number,v.certificationId].filter(Boolean).join(&#x27; ／ &#x27;)||&#x27;—&#x27;)]:[]),badge,lifecycleEsc(desc)];
+ });
+ q(&#x27;#master-csv-table&#x27;).innerHTML=body.length?pcmTable(headers,body):&#x27;&lt;p class=&quot;s-muted&quot;&gt;該当する行はありません。&lt;/p&gt;&#x27;;
+ for(const button of qa(&#x27;[data-csv-filter]&#x27;))button.setAttribute(&#x27;aria-pressed&#x27;,String(button.dataset.csvFilter===s.filter));
+}
+function csvPreview(s){
+ const host=q(&#x27;#master-csv-preview&#x27;),save=q(&#x27;#master-csv-save&#x27;);
+ const rows=s.rows||[],n=rows.filter(r=&gt;r.status===&#x27;新規&#x27;).length,duplicates=rows.filter(r=&gt;r.status===&#x27;重複候補&#x27;).length;
+ const counts=[rows.length,n,duplicates,rows.length-n-duplicates];
+ s.filter=&#x27;すべて&#x27;;
+ host.innerHTML=rows.length?&#x27;&lt;h3&gt;取込内容の確認&lt;/h3&gt;&lt;p class=&quot;csv-sr&quot; role=&quot;status&quot;&gt;新規 &#x27;+n+&#x27; 件 ／ 重複候補 &#x27;+duplicates+&#x27; 件 ／ 入力エラー &#x27;+counts[3]+&#x27; 件&lt;/p&gt;&#x27;+
+  &#x27;&lt;div class=&quot;csv-filters&quot; role=&quot;group&quot; aria-label=&quot;判定で絞り込み&quot;&gt;&#x27;+csvFilters.map((label,i)=&gt;
+   &#x27;&lt;button type=&quot;button&quot; data-csv-filter=&quot;&#x27;+label+&#x27;&quot; aria-pressed=&quot;false&quot;&gt;&#x27;+label+&#x27; &lt;b&gt;&#x27;+counts[i]+&#x27;&lt;/b&gt;&lt;/button&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;div id=&quot;master-csv-table&quot;&gt;&lt;/div&gt;&#x27;:&#x27;&#x27;;
+ if(rows.length)csvTableView(s);
+ const confirm=q(&#x27;#master-csv-formal&#x27;);if(confirm){confirm.checked=false;confirm.parentElement.hidden=!n;}
+ save.textContent=&#x27;新規 &#x27;+n+&#x27; 件を取り込む&#x27;;save.disabled=!n||!!confirm;
+}
+function csvOpen(button){
+ const kind=pcmUI.screen,label=csvMasterName(kind),cols=csvColumns[kind];
+ const s={kind,label,input:null,rows:null,read:0};csvSession=s;
+ lifecycleState.mode=&#x27;master-csv&#x27;;lifecycleState.focus=button;
+ const required=cols.filter(([k])=&gt;csvRequired[kind].includes(k)).map(f=&gt;f[1]).join(&#x27;、&#x27;);
+ const solar=kind===&#x27;solar-existing&#x27;;
+ lifecycleShell(lifecycleEsc(label)+&#x27;のCSV一括取込&#x27;,
+  &#x27;&lt;section class=&quot;csv-upload&quot;&gt;&lt;div&gt;&lt;h3&gt;取込ファイル&lt;/h3&gt;&lt;button type=&quot;button&quot; id=&quot;master-csv-template&quot; class=&quot;s-btn&quot;&gt;テンプレートをダウンロード&lt;/button&gt;&lt;/div&gt;&#x27;+
+  &#x27;&lt;label class=&quot;csv-file&quot;&gt;&lt;input type=&quot;file&quot; id=&quot;master-csv-file&quot; accept=&quot;.csv,text/csv&quot;&gt;&lt;span&gt;CSVを選択&lt;/span&gt;&lt;strong id=&quot;master-csv-filename&quot;&gt;ファイル未選択&lt;/strong&gt;&lt;/label&gt;&#x27;+
+  &#x27;&lt;details&gt;&lt;summary&gt;CSVの書き方・必須項目&lt;/summary&gt;&lt;p&gt;必須列は「&#x27;+required+&#x27;」です。任意列は省略できます。UTF-8・Shift_JISに対応しています。&lt;/p&gt;&#x27;+
+  (solar?&#x27;&lt;p&gt;未使用のP番号は引き継ぎ、空欄の場合は自動発行します。案件番号・設備認定ID・案件名称・案件住所で重複を確認します。&lt;/p&gt;&#x27;:
+   kind===&#x27;customers&#x27;?&#x27;&lt;p&gt;新規の顧客コードは空欄にしてください。保存時に自動採番します。&lt;/p&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;/details&gt;&lt;/section&gt;&#x27;+
+  &#x27;&lt;div id=&quot;master-csv-preview&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&#x27;+
+  (solar?&#x27;&lt;label class=&quot;csv-formal&quot; hidden&gt;&lt;input type=&quot;checkbox&quot; id=&quot;master-csv-formal&quot;&gt; 登録対象がすべて自社の未登録の正式案件であることを確認しました&lt;/label&gt;&#x27;:&#x27;&#x27;),&#x27;&#x27;);
+ lifecycleDialog.querySelector(&#x27;.lc-save-note&#x27;).textContent=&#x27;架空データ専用のデモです。新規の行だけをこのブラウザーに保存します。&#x27;;
+ lifecycleDialog.querySelector(&#x27;footer&#x27;).insertAdjacentHTML(&#x27;beforeend&#x27;,&#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; id=&quot;master-csv-save&quot; disabled&gt;新規 0 件を取り込む&lt;/button&gt;&#x27;);
+}
+const csvStyle=document.createElement(&#x27;style&#x27;);
+csvStyle.textContent=`
+#lc-form:has(#master-csv-file) .lc-body{font-size:14px}
+#lc-form:has(#master-csv-file) .lc-save-note{margin:0 0 12px}
+.csv-upload{padding:14px 16px;background:#f5f9fd;border:1px solid #c8dbee;border-radius:6px}
+.csv-upload&gt;div{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.csv-upload h3,#master-csv-preview h3{font-size:16px;margin:0;color:#153b5e}
+.csv-upload details{margin-top:10px;color:#385e7d}.csv-upload summary{cursor:pointer}
+.csv-file{position:relative;display:flex;align-items:center;gap:12px;min-height:42px;margin-top:12px;cursor:pointer;background:white;border:1px solid #a7bfd5;border-radius:5px;overflow:hidden}
+.csv-file span{padding:10px 14px;background:#e6f1fc;color:#16568a;font-weight:bold}
+.csv-file strong{overflow-wrap:anywhere;font-weight:normal}
+.csv-file input,.csv-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.csv-file:focus-within{outline:2px solid #1769b2;outline-offset:2px}
+#master-csv-preview:not(:empty){margin-top:18px}.csv-filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.csv-filters button{font:inherit;cursor:pointer;color:#325572;background:white;border:1px solid #c4d7e8;border-radius:5px;padding:5px 11px}
+.csv-filters button[aria-pressed=true]{background:#eaf3ff;border-color:#216cb0;color:#125b9a;box-shadow:inset 0 -2px #216cb0}
+.csv-filters b{margin-left:4px;font-variant-numeric:tabular-nums}
+#master-csv-table .s-scroll{max-height:22rem;overflow:auto}#master-csv-table .pcm-table{min-width:0;width:100%}
+#master-csv-table th{position:sticky;top:0}#master-csv-table th,#master-csv-table td{padding:8px;text-align:left}
+.csv-tag{display:inline-block;white-space:nowrap;font-weight:bold;padding:2px 7px;border-radius:4px;font-size:12px}
+.csv-tag-1{color:#17614c;background:#e2f4eb}.csv-tag-2{color:#76500d;background:#fcf0cc}.csv-tag-3{color:#9b332b;background:#fae6e3}
+#master-csv-formal{width:16px;min-width:16px;height:16px;flex:0 0 16px;margin:0}
+.csv-formal:not([hidden]){display:flex;gap:8px;align-items:center;margin:16px 0 0}
+#master-csv-save:disabled{opacity:.5;cursor:default}
+`;
+root.appendChild(csvStyle);
+const csvRenderSettings=renderSettings;
+renderSettings=function(){
+ csvRenderSettings();
+ if(settingsTab!==&#x27;masters&#x27;)return;
+ const panel=q(&#x27;#settings-demo-detail&#x27;);
+ const anchor=pcmUI.screen===&#x27;legacy&#x27;?q(&#x27;#settings-master-kind&#x27;)?.closest(&#x27;.s-settings-row&#x27;):panel.querySelector(&#x27;.s-toolbar&#x27;);
+ if(!anchor)return;
+ const manual=anchor.querySelector(&#x27;[data-solar-master-new]&#x27;);
+ const group=document.createElement(&#x27;div&#x27;);group.className=&#x27;s-inline&#x27;;
+ if(manual){manual.classList.remove(&#x27;s-primary&#x27;);group.append(manual);}
+ group.insertAdjacentHTML(&#x27;beforeend&#x27;,&#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn&#x27;+(manual?&#x27; s-primary&#x27;:&#x27;&#x27;)+&#x27;&quot; id=&quot;master-csv-open&quot;&gt;CSV一括取込&lt;/button&gt;&#x27;);
+ anchor.append(group);
+};
+root.addEventListener(&#x27;click&#x27;,event=&gt;{
+ const b=event.target.closest(&#x27;button&#x27;);
+ if(b?.dataset.csvFilter&amp;&amp;csvSession?.rows){csvSession.filter=b.dataset.csvFilter;csvTableView(csvSession);return;}
+ if(b?.id===&#x27;master-csv-open&#x27;)csvOpen(b);
+ if(b?.id===&#x27;master-csv-save&#x27;)csvCommit(csvSession);
+ if(b?.id===&#x27;master-csv-template&#x27;&amp;&amp;csvSession){
+  parent.postMessage({type:&#x27;ecokaku-csv-template&#x27;,token:lifecycleBoot.token,label:csvSession.label,header:csvColumns[csvSession.kind].map(f=&gt;f[1]).join(&#x27;,&#x27;)},&#x27;*&#x27;);
+ }
+});
+lifecycleDialog.addEventListener(&#x27;close&#x27;,()=&gt;{if(!lifecycleDialog.open)csvSession=null;});
+root.addEventListener(&#x27;change&#x27;,async event=&gt;{
+ const s=csvSession,el=event.target;
+ if(!s||!lifecycleDialog.open)return;
+ if(el.id===&#x27;master-csv-formal&#x27;){q(&#x27;#master-csv-save&#x27;).disabled=!(el.checked&amp;&amp;s.rows?.some(r=&gt;r.status===&#x27;新規&#x27;));return;}
+ if(el.id!==&#x27;master-csv-file&#x27;)return;
+ const read=++s.read,file=el.files[0],error=q(&#x27;#lc-error&#x27;);
+ s.rows=null;s.input=null;csvPreview(s);error.textContent=&#x27;&#x27;;q(&#x27;#master-csv-filename&#x27;).textContent=file?.name||&#x27;ファイル未選択&#x27;;
+ if(!file)return;
+ try{
+  const bytes=await file.arrayBuffer();
+  if(s!==csvSession||read!==s.read||!lifecycleDialog.open)return;
+  let text;
+  try{text=new TextDecoder(&#x27;utf-8&#x27;,{fatal:true}).decode(bytes);}
+  catch{text=new TextDecoder(&#x27;shift_jis&#x27;,{fatal:true}).decode(bytes);}
+  const input=csvReadRows(text,s.kind);
+  s.rows=csvReview(s.kind,input);s.input=input;csvPreview(s);
+ }catch(e){if(s===csvSession&amp;&amp;read===s.read)error.textContent=e.message;}
+});
 
 render();showPage(&#x27;home&#x27;);settingsRefreshIcons();
 })();
@@ -6535,7 +6859,7 @@ render();showPage(&#x27;home&#x27;);settingsRefreshIcons();
 &lt;/html&gt;
 "></iframe>
 
-<script>(() => {
+<script>(async () => {
   const frame = document.getElementById("codex-visualization");
   if (!(frame instanceof HTMLIFrameElement)) {
     return;
@@ -6812,11 +7136,51 @@ render();showPage(&#x27;home&#x27;);settingsRefreshIcons();
   // Only the containing page can persist: the application iframe deliberately has an opaque origin.
   const lifecycleKey='ecokaku-project-demo:case-lifecycle:v1:'+location.pathname.replace(/index\.html$/,'').replace(/\/$/,'');
   const lifecycleToken=crypto.randomUUID();let lifecycleSaved=null,lifecycleLoadError='';
-  try{const value=localStorage.getItem(lifecycleKey);if(value){lifecycleSaved=JSON.parse(value);if(lifecycleSaved.schema!==1||!Array.isArray(lifecycleSaved.cases))throw new Error('schema');}}
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(event.source!==frame.contentWindow||m?.token!==lifecycleToken||m.type!=='ecokaku-csv-template')return;
+    if(typeof m.header!=='string'||typeof m.label!=='string'||m.header.length>1000||m.label.length>60)return;
+    const url=URL.createObjectURL(new Blob(['\uFEFF',m.header,'\r\n'],{type:'text/csv;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download=m.label+'-取込テンプレート.csv';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  // Larger portfolios exceed localStorage's quota in plain JSON. Keep small snapshots backwards compatible.
+  async function encodeSnapshot(next){
+    const json=JSON.stringify(next);
+    if(json.length<2000000||typeof CompressionStream==='undefined')return json;
+    const stream=new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
+    const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+    let binary='';
+    for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+    return JSON.stringify({encoding:'gzip',sequence:next.sequence,transaction:next.transaction,data:btoa(binary)});
+  }
+  async function decodeSnapshot(value){
+    const stored=JSON.parse(value);
+    if(stored?.encoding!=='gzip')return stored;
+    const bytes=Uint8Array.from(atob(stored.data),ch=>ch.charCodeAt(0));
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const snapshot=JSON.parse(await new Response(stream).text());
+    if(snapshot.sequence!==stored.sequence||snapshot.transaction!==stored.transaction)throw new Error('snapshot');
+    return snapshot;
+  }
+  try{const value=localStorage.getItem(lifecycleKey);if(value){lifecycleSaved=await decodeSnapshot(value);if(lifecycleSaved.schema!==1||!Array.isArray(lifecycleSaved.cases))throw new Error('schema');}}
   catch{lifecycleLoadError='保存データを読み込めません。データを保護するため保存を停止しています。';lifecycleSaved=null;}
   window.addEventListener('message',event=>{const m=event.data;if(event.source!==frame.contentWindow||m?.type!=='ecokaku-case-commit'||m.token!==lifecycleToken)return;
-    const commit=()=>{let result;try{if(lifecycleLoadError)throw new Error(lifecycleLoadError);const current=JSON.parse(localStorage.getItem(lifecycleKey)||'null');if(current?.transaction===m.transaction){result={ok:true,sequence:current.sequence};}
-      else{if((current?.sequence||0)!==m.expectedSequence)throw new Error('別の画面でデータが更新されました。再読み込みしてから操作してください。');if(m.snapshot?.schema!==1||!Array.isArray(m.snapshot.cases))throw new Error('保存形式が不正です。');const next={...m.snapshot,sequence:(current?.sequence||0)+1,transaction:m.transaction};localStorage.setItem(lifecycleKey,JSON.stringify(next));result={ok:true,sequence:next.sequence};}}
+    const commit=async()=>{let result;try{
+      if(lifecycleLoadError)throw new Error(lifecycleLoadError);
+      const current=()=>JSON.parse(localStorage.getItem(lifecycleKey)||'null');
+      const check=stored=>{
+        if(stored?.transaction===m.transaction)return {ok:true,sequence:stored.sequence};
+        if((stored?.sequence||0)!==m.expectedSequence)throw new Error('別の画面でデータが更新されました。再読み込みしてから操作してください。');
+      };
+      result=check(current());
+      if(!result){
+        if(m.snapshot?.schema!==1||!Array.isArray(m.snapshot.cases))throw new Error('保存形式が不正です。');
+        const next={...m.snapshot,sequence:m.expectedSequence+1,transaction:m.transaction};
+        const encoded=await encodeSnapshot(next);
+        result=check(current());
+        if(!result){localStorage.setItem(lifecycleKey,encoded);result={ok:true,sequence:next.sequence};}
+      }}
     catch(e){result={ok:false,error:e.name==='QuotaExceededError'?'ブラウザーの保存容量が不足しています。保存できません。':e.message||'ブラウザー内に保存できません。'};}
     frame.contentWindow.postMessage({type:'ecokaku-case-ack',token:lifecycleToken,transaction:m.transaction,...result},'*');};
     if(navigator.locks)navigator.locks.request(lifecycleKey,commit).catch(()=>frame.contentWindow.postMessage({type:'ecokaku-case-ack',token:lifecycleToken,transaction:m.transaction,ok:false,error:'保存用の排他制御に失敗しました。'},'*'));else commit();
