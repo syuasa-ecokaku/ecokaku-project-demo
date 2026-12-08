@@ -5341,9 +5341,36 @@ const solarFields={
  ]
 };
 const solarSectionLabels={new:&#x27;基本情報・設備（新設）&#x27;,existing:&#x27;基本情報・設備（既設）&#x27;};
-let solarSection=&#x27;new&#x27;,solarEditor=null;
+let solarSection=&#x27;new&#x27;,solarEditor=null,solarSearchDraft={};
 const solarSources=()=&gt;lifecycleSources().filter(s=&gt;lifecycleBusiness(s)===&#x27;solar&#x27;);
-const solarAddress=s=&gt;s.common?.address||s.address||s.power?.values?.[&#x27;追加1&#x27;]||&#x27;&#x27;;
+const solarAddress=s=&gt;s.common?.address??s.address??s.power?.values?.[&#x27;追加1&#x27;]??&#x27;&#x27;;
+const solarCertificationId=s=&gt;s.power?.solarCertificationId??&#x27;&#x27;;
+const solarIdentity=s=&gt;({name:s.name,address:solarAddress(s),certificationId:solarCertificationId(s)});
+function solarSetIdentity(s,{name,address}){
+ s.name=name;
+ if(solarAddress(s)!==address)s.locationParts=null;
+ (s.common||={}).address=address;
+}
+function solarRecordCertification(power,before,after,at=&#x27;&#x27;){
+ if(lifecycleNormalize(before)===lifecycleNormalize(after))return;
+ (power.solarCertificationHistory||=[]).unshift({before,after,at});
+}
+function solarRestoreSharedFields(s){
+ const p=s.power,n=p?.solarNew,e=p?.solarExisting;
+ if(!n&amp;&amp;!e)return;
+ // Earlier snapshots saved shared fields twice. The latest saved sheet owns any conflicting value.
+ const latest=p.history?.find(h=&gt;Object.values(solarSectionLabels).some(label=&gt;h.text===label+&#x27;を保存&#x27;));
+ const existingLast=latest?.text!==solarSectionLabels.new+&#x27;を保存&#x27;;
+ if(existingLast&amp;&amp;e)solarSetIdentity(s,{name:e.name??s.name,address:e.address??solarAddress(s)});
+ if(!Object.hasOwn(p,&#x27;solarCertificationId&#x27;)){
+  const [current,previous]=existingLast?[e,n]:[n,e];
+  p.solarCertificationId=current?.certificationId??previous?.certificationId??&#x27;&#x27;;
+  if(previous?.certificationId!==undefined)solarRecordCertification(p,previous.certificationId,p.solarCertificationId);
+ }
+ if(n)delete n.certificationId;
+ if(e){delete e.name;delete e.address;delete e.certificationId;}
+}
+for(const s of solarSources())solarRestoreSharedFields(s);
 const solarCertificationField=[&#x27;certificationId&#x27;,&#x27;設備認定ID&#x27;];
 const solarOptions=choices=&gt;choices.map(choice=&gt;Array.isArray(choice)?choice:[choice,choice||&#x27;未登録&#x27;]);
 const solarOpenButton=(s,label,mode=&#x27;&#x27;)=&gt;&#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-solar-open=&quot;&#x27;+lifecycleEsc(s.internalId)+&#x27;&quot; data-solar-mode=&quot;&#x27;+mode+&#x27;&quot;&gt;&#x27;+label+&#x27;&lt;/button&gt;&#x27;;
@@ -5353,11 +5380,12 @@ function solarSaved(s,section){
  const p=s.power,v=p?.values,intake=pinSaved(s);
  if(section===&#x27;existing&#x27;){
   const applicationType=p?.solarNew?.applicationType;
-  return p?.solarExisting||{name:s.name,address:solarAddress(s),certificationId:p?.solarNew?.certificationId,
-   applicationType:solarApplicationTypes.includes(applicationType)?applicationType:&#x27;&#x27;,equipmentType:p?.solarNew?.equipmentType};
+  const equipment=p?.solarExisting||{applicationType:solarApplicationTypes.includes(applicationType)?applicationType:&#x27;&#x27;,
+   equipmentType:p?.solarNew?.equipmentType};
+  return {...equipment,...solarIdentity(s)};
  }
- return {...intake,...p?.solarNew,caseType:intake.caseType||p?.solarNew?.caseType||&#x27;&#x27;,name:s.name,
-  address:solarAddress(s),owner:s.mainOwner||v?.owner||&#x27;&#x27;,land:intake.landDesignationOther||&#x27;&#x27;,
+ return {...intake,...p?.solarNew,...solarIdentity(s),caseType:intake.caseType||p?.solarNew?.caseType||&#x27;&#x27;,
+  owner:s.mainOwner||v?.owner||&#x27;&#x27;,land:intake.landDesignationOther||&#x27;&#x27;,
   broker:Array.isArray(v?.brokers)?v.brokers.join(&#x27;、&#x27;):v?.brokers||&#x27;&#x27;};
 }
 function solarMatchText(value){
@@ -5378,17 +5406,13 @@ function solarSimilar(a,b){
  const left=pairs(first),right=pairs(second);
  return 2*[...left].filter(pair=&gt;right.has(pair)).length/(left.size+right.size)&gt;=0.65;
 }
-function solarCertificationIds(s){
- return [s.power?.solarNew?.certificationId,s.power?.solarExisting?.certificationId].map(lifecycleNormalize).filter(Boolean);
-}
 function solarDuplicates(values,source){
  const certificationId=lifecycleNormalize(values.certificationId),exact=[],similar=[];
  for(const s of solarSources()){
   if(s.internalId===source?.internalId)continue;
-  const existing=s.power?.solarExisting,submitted=s.power?.values;
-  if(certificationId&amp;&amp;solarCertificationIds(s).includes(certificationId))exact.push(s);
-  else if(!source&amp;&amp;([s.name,existing?.name,submitted?.[&#x27;7&#x27;]].some(name=&gt;solarSimilar(solarProjectName(values.name),solarProjectName(name)))||
-   [solarAddress(s),existing?.address,submitted?.[&#x27;追加1&#x27;]].some(address=&gt;solarSimilar(values.address,address))))similar.push(s);
+  if(certificationId&amp;&amp;lifecycleNormalize(solarCertificationId(s))===certificationId)exact.push(s);
+  else if(!source&amp;&amp;(solarSimilar(solarProjectName(values.name),solarProjectName(s.name))||
+   solarSimilar(values.address,solarAddress(s))))similar.push(s);
  }
  return {exact,similar};
 }
@@ -5405,19 +5429,28 @@ function solarSearch(){
  const query=lifecycleNormalize(q(&#x27;#lc-solar-query&#x27;).value);
  const result=q(&#x27;#solar-search-results&#x27;);
  if(!query){result.textContent=&#x27;検索条件を入力してください。&#x27;;return;}
- const cases=solarSources().filter(s=&gt;[approvalSearchText(s),s.name,solarAddress(s),s.power?.solarExisting?.name,
-  s.power?.solarExisting?.address,...solarCertificationIds(s)].some(value=&gt;lifecycleNormalize(value).includes(query)));
+ const seeded=query===lifecycleNormalize(solarSearchTerm(solarSearchDraft));
+ const cases=solarSources().filter(s=&gt;{
+  const {name,address,certificationId}=solarIdentity(s);
+  return [approvalSearchText(s),name,address,certificationId].some(value=&gt;lifecycleNormalize(value).includes(query))||
+   seeded&amp;&amp;(solarSimilar(solarProjectName(solarSearchDraft.name),solarProjectName(name))||solarSimilar(solarSearchDraft.address,address)||
+    !!certificationId&amp;&amp;lifecycleNormalize(certificationId)===lifecycleNormalize(solarSearchDraft.certificationId));
+ });
  result.innerHTML=(cases.length?&#x27;&lt;strong&gt;検索結果 &#x27;+cases.length+&#x27;件&lt;/strong&gt;&#x27;+solarCandidateRows(cases,&#x27;existing&#x27;):&#x27;&lt;p&gt;検索条件に一致する案件はありません。&lt;/p&gt;&#x27;)+
   &#x27;&lt;p&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-solar-direct&gt;未登録の自社正式案件を登録&lt;/button&gt;&lt;/p&gt;&#x27;;
 }
-function solarOpenSearch(focus){
+const solarSearchTerm=draft=&gt;draft.name||draft.address||draft.certificationId||&#x27;&#x27;;
+function solarOpenSearch(focus,draft={}){
  solarEditor=null;
+ solarSearchDraft=draft;
+ const term=solarSearchTerm(draft);
  lifecycleState.mode=&#x27;solar-search&#x27;;
  lifecycleState.focus=focus;
  lifecycleShell(&#x27;既設案件の検索&#x27;,&#x27;&lt;p&gt;他部門を含む登録済みの太陽光案件を検索します。該当するP番号・M番号や起案済み案件があれば、その案件に追記してください。&lt;/p&gt;&#x27;+
-  &#x27;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+lifecycleField(&#x27;案件番号・案件名称・案件住所・設備認定ID&#x27;,&#x27;solar-query&#x27;,&#x27;&#x27;,&#x27;search&#x27;)+
+  &#x27;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+lifecycleField(&#x27;案件番号・案件名称・案件住所・設備認定ID&#x27;,&#x27;solar-query&#x27;,term,&#x27;search&#x27;)+
   &#x27;&lt;div&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-solar-search&gt;検索&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&#x27;+
   &#x27;&lt;section id=&quot;solar-search-results&quot; class=&quot;lc-candidates&quot; aria-live=&quot;polite&quot;&gt;&lt;/section&gt;&#x27;,&#x27;&#x27;);
+ if(term)solarSearch();
  q(&#x27;#lc-solar-query&#x27;).focus();
 }
 function solarControl(field,value){
@@ -5428,27 +5461,36 @@ function solarControl(field,value){
  return lifecycleField(label.replace(&#x27;\n&#x27;,&#x27; &#x27;),&#x27;solar-&#x27;+key,value??&#x27;&#x27;,type===&#x27;integer&#x27;?&#x27;number&#x27;:type,
   type===&#x27;integer&#x27;?&#x27;min=&quot;1&quot; step=&quot;1&quot;&#x27;:type===&#x27;number&#x27;?&#x27;min=&quot;0&quot; step=&quot;any&quot;&#x27;:type===&#x27;text&#x27;?&#x27;maxlength=&quot;300&quot;&#x27;:&#x27;&#x27;);
 }
-function solarOpenEditor(section,source,focus){
- const saved=solarSaved(source,section);
+function solarOpenEditor(section,source,focus,prefill={}){
+ const saved=solarSaved(source,section),initial={...saved,...prefill};
  solarEditor={section,source,baseline:JSON.stringify(saved)};
  lifecycleState.mode=&#x27;solar-editor&#x27;;
  lifecycleState.focus=focus;
  const fields=solarFields[section].map(field=&gt;{
   if(field[2]===&#x27;models&#x27;){
    const key=field[0];
-   return &#x27;&lt;div class=&quot;lc-wide&quot;&gt;&#x27;+pinRowsHTML(key,saved[key]||[],&#x27;solar&#x27;,field[1])+&#x27;&lt;/div&gt;&#x27;;
+   return &#x27;&lt;div class=&quot;lc-wide&quot;&gt;&#x27;+pinRowsHTML(key,initial[key]||[],&#x27;solar&#x27;,field[1])+&#x27;&lt;/div&gt;&#x27;;
   }
-  return field[2]===&#x27;count&#x27;?&#x27;&#x27;:solarControl(field,saved[field[0]]);
+  return field[2]===&#x27;count&#x27;?&#x27;&#x27;:solarControl(field,initial[field[0]]);
  }).join(&#x27;&#x27;);
- const certification=section===&#x27;new&#x27;?&#x27;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+solarControl(solarCertificationField,saved.certificationId)+&#x27;&lt;/div&gt;&#x27;:&#x27;&#x27;;
+ const certification=section===&#x27;new&#x27;?&#x27;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+solarControl(solarCertificationField,initial.certificationId)+&#x27;&lt;/div&gt;&#x27;:&#x27;&#x27;;
  const subtitle=source?&#x27;案件番号 &#x27;+approvalNumber(source)+(source.maintenanceOnly?&#x27; ／ メンテナンス単独受託&#x27;:&#x27;&#x27;):
   section===&#x27;existing&#x27;?&#x27;未登録の自社正式案件&#x27;:&#x27;新規案件起案&#x27;;
+ const history=source?.power?.solarCertificationHistory||[];
+ const idHistory=history.length?&#x27;&lt;details&gt;&lt;summary&gt;設備認定IDの変更履歴&lt;/summary&gt;&lt;ul&gt;&#x27;+
+  history.map(({before,after,at})=&gt;&#x27;&lt;li&gt;&#x27;+lifecycleEsc((at?approvalTime(at):&#x27;旧版の保存値&#x27;)+&#x27; ／ &#x27;+(before||&#x27;未登録&#x27;)+&#x27; → &#x27;+(after||&#x27;未登録&#x27;))+&#x27;&lt;/li&gt;&#x27;).join(&#x27;&#x27;)+
+  &#x27;&lt;/ul&gt;&lt;/details&gt;&#x27;:&#x27;&#x27;;
  const formal=!source&amp;&amp;section===&#x27;existing&#x27;?&#x27;&lt;p&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; id=&quot;solar-confirm-formal&quot;&gt; 自社の正式案件であり、登録済み案件がないことを確認しました&lt;/label&gt;&lt;/p&gt;&#x27;:&#x27;&#x27;;
  lifecycleShell(solarSectionLabels[section],&#x27;&lt;p&gt;&lt;strong&gt;&#x27;+lifecycleEsc(subtitle)+&#x27;&lt;/strong&gt;&lt;/p&gt;&#x27;+
   (section===&#x27;existing&#x27;?&#x27;&lt;p&gt;日付が不明な場合は、空欄のまま保存して後から追記できます。&lt;/p&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+fields+&#x27;&lt;/div&gt;&#x27;+
   &#x27;&lt;section id=&quot;solar-duplicate-check&quot; class=&quot;lc-candidates&quot;&gt;&#x27;+(section===&#x27;new&#x27;?&#x27;&lt;h3&gt;重複確認&lt;/h3&gt;&#x27;+certification:&#x27;&#x27;)+
-  &#x27;&lt;div id=&quot;solar-duplicates&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;/section&gt;&#x27;+formal,source?&#x27;保存&#x27;:section===&#x27;existing&#x27;?&#x27;P番号を発行して保存&#x27;:&#x27;起案して番号発行&#x27;);
+  &#x27;&lt;div id=&quot;solar-duplicates&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;/section&gt;&#x27;+idHistory+formal,
+  solarSubmitLabel(section,source,initial.caseType));
  solarRefreshCandidates();
+}
+function solarSubmitLabel(section,source,caseType){
+ if(section===&#x27;new&#x27;&amp;&amp;caseType===&#x27;existing&#x27;)return source?&#x27;同じ案件に既設情報を追記&#x27;:&#x27;登録済み案件を検索して既設情報を登録&#x27;;
+ return source?&#x27;保存&#x27;:section===&#x27;existing&#x27;?&#x27;P番号を発行して保存&#x27;:&#x27;起案して番号発行&#x27;;
 }
 function solarReadFields(section){
  const fields=section===&#x27;new&#x27;?[...solarFields.new,solarCertificationField]:solarFields.existing;
@@ -5501,17 +5543,13 @@ function solarCreateCase(section,values){
  return source;
 }
 function solarStoreNew(s,values){
- const {caseType,equipmentType,applicationType,certificationId,landArea,name,address,owner,broker}=values;
+ const {caseType,equipmentType,applicationType,landArea,name,address,owner,broker}=values;
  const p=s.power,v=p.values;
  const prior=pinSaved(s);
- p.intake={...prior,...pinNormalize({...pinBlank(),...prior,...values,caseType:caseType===&#x27;existing&#x27;?&#x27;&#x27;:caseType,
+ p.intake={...prior,...pinNormalize({...pinBlank(),...prior,...values,caseType,
   landDesignation:values.land?&#x27;other&#x27;:&#x27;&#x27;,landDesignationOther:values.land,
   batteryModels:pinCleanRows(values.batteryModels),pcsModels:pinCleanRows(values.pcsModels)},&#x27;solar&#x27;)};
- p.solarNew={caseType:caseType===&#x27;existing&#x27;?caseType:&#x27;&#x27;,equipmentType,applicationType,certificationId,landArea};
- s.name=name;
- s.common||={};
- if(s.common.address!==address)s.locationParts=null;
- s.common.address=address;
+ p.solarNew={equipmentType,applicationType,landArea};
  s.mainOwner=owner;
  Object.assign(v,{&#x27;7&#x27;:name,&#x27;追加1&#x27;:address,owner,brokers:broker});
  s.powerLinked=true;
@@ -5520,6 +5558,13 @@ async function solarSave(){
  if(lifecycleState.busy)return;
  const {section,source,baseline}=solarEditor;
  const {values,errors}=solarReadFields(section);
+ if(section===&#x27;new&#x27;&amp;&amp;values.caseType===&#x27;existing&#x27;){
+  const {name,address,certificationId}=values;
+  const draft={name,address,certificationId};
+  if(source)solarOpenEditor(&#x27;existing&#x27;,source,lifecycleState.focus,draft);
+  else solarOpenSearch(lifecycleState.focus,draft);
+  return;
+ }
  const {exact,similar}=solarRefreshCandidates();
  if(!values.name)errors.push(&#x27;案件名称を入力してください。&#x27;);
  if(section===&#x27;new&#x27;){
@@ -5539,7 +5584,11 @@ async function solarSave(){
   const s=source||solarCreateCase(section,values);
   s.power||={};
   s.power.values||={};
-  if(section===&#x27;existing&#x27;)s.power.solarExisting=values;
+  const {name,address,certificationId,...equipment}=values;
+  solarSetIdentity(s,{name,address});
+  solarRecordCertification(s.power,solarCertificationId(s),certificationId,approvalNow());
+  s.power.solarCertificationId=certificationId;
+  if(section===&#x27;existing&#x27;)s.power.solarExisting=equipment;
   else solarStoreNew(s,values);
   s.power.history||=[];
   powerLog(s.power,solarSectionLabels[section]+&#x27;を保存&#x27;);
@@ -5598,12 +5647,22 @@ root.addEventListener(&#x27;click&#x27;,e=&gt;{
  if(!button||lifecycleState.busy)return;
  if(button.hasAttribute(&#x27;data-solar-find&#x27;))solarOpenSearch(button);
  if(button.hasAttribute(&#x27;data-solar-search&#x27;))solarSearch();
- if(button.hasAttribute(&#x27;data-solar-new&#x27;)||button.hasAttribute(&#x27;data-solar-direct&#x27;)){
-  solarOpenEditor(button.hasAttribute(&#x27;data-solar-direct&#x27;)?&#x27;existing&#x27;:&#x27;new&#x27;,null,lifecycleDialog.open?lifecycleState.focus:button);
+ if(button.hasAttribute(&#x27;data-solar-new&#x27;))solarOpenEditor(&#x27;new&#x27;,null,button);
+ if(button.hasAttribute(&#x27;data-solar-direct&#x27;)&amp;&amp;lifecycleState.mode===&#x27;solar-search&#x27;){
+  solarOpenEditor(&#x27;existing&#x27;,null,lifecycleState.focus,solarSearchDraft);
  }
  if(button.dataset.solarOpen){
   const source=pinSource(button.dataset.solarOpen);
-  if(source)solarOpenEditor(button.dataset.solarMode,source,lifecycleDialog.open?lifecycleState.focus:button);
+  if(source){
+   const fromSearch=lifecycleDialog.open&amp;&amp;lifecycleState.mode===&#x27;solar-search&#x27;;
+   const prefill=fromSearch&amp;&amp;!solarAddress(source)&amp;&amp;solarSearchDraft.address?{address:solarSearchDraft.address}:{};
+   solarOpenEditor(button.dataset.solarMode,source,lifecycleDialog.open?lifecycleState.focus:button,prefill);
+  }
+ }
+});
+lifecycleDialog.addEventListener(&#x27;change&#x27;,e=&gt;{
+ if(lifecycleState.mode===&#x27;solar-editor&#x27;&amp;&amp;e.target.id===&#x27;lc-solar-caseType&#x27;){
+  q(&#x27;#lc-submit&#x27;).textContent=solarSubmitLabel(&#x27;new&#x27;,solarEditor.source,e.target.value);
  }
 });
 lifecycleDialog.addEventListener(&#x27;input&#x27;,e=&gt;{
