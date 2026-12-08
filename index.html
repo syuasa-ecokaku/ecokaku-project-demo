@@ -2455,7 +2455,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     &lt;div class=&quot;s-content&quot; id=&quot;settings-demo-detail&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;settings-tab-users&quot;&gt;&lt;/div&gt;
   &lt;/section&gt;
   &lt;div id=&quot;settings-message&quot; class=&quot;s-msg&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
-  &lt;p class=&quot;s-muted&quot;&gt;変更はこの画面内のみ。実際のアカウント・権限・マスタ・外部サービスには反映されず、再読み込みで元に戻ります。&lt;/p&gt;
+  &lt;p class=&quot;s-muted&quot; id=&quot;settings-session-note&quot;&gt;変更はこの画面内のみ。実際のアカウント・権限・マスタ・外部サービスには反映されず、再読み込みで元に戻ります。&lt;/p&gt;
 &lt;/section&gt;
 
 &lt;section id=&quot;profile-demo-main&quot; hidden&gt;
@@ -2974,7 +2974,7 @@ function renderPower(){
  if(!Object.hasOwn(powerBusinessConfigs,powerUI.business)||!departmentBusinessAllowed(&#x27;power&#x27;,powerUI.business))powerUI.business=departmentDefaultBusiness(&#x27;power&#x27;);
  const entry=q(&#x27;#power-demo-main [data-lc-new=&quot;power&quot;]&#x27;);
  const existing=powerUI.business===&#x27;solar&#x27;&amp;&amp;powerUI.tab===&#x27;bulk&#x27;&amp;&amp;solarSection===&#x27;existing&#x27;;
- const entryLabel=existing?&#x27;既設情報を登録&#x27;:&#x27;＋新規案件起案&#x27;;
+ const entryLabel=existing?&#x27;既設案件を検索・編集&#x27;:&#x27;＋新規案件起案&#x27;;
  if(entry&amp;&amp;entry.textContent!==entryLabel)entry.textContent=entryLabel;
  powerProjects.forEach(powerRecord);
  const businesses=Object.values(powerBusinessConfigs).map(config=&gt;[config.id,config.label]);
@@ -3201,6 +3201,7 @@ function settingsMessage(text){q(&#x27;#settings-message&#x27;).textContent=text
 function permissionRecord(){if(!settingsState.permissions[settingsRole])settingsState.permissions[settingsRole]={scopes:settingsDepartments.map(x=&gt;settingsRole===&#x27;システム管理者&#x27;?&#x27;全案件を編集&#x27;:settingsRole===&#x27;部門責任者&#x27;?&#x27;自部門を編集&#x27;:&#x27;自部門を参照&#x27;),export:false,admin:settingsRole===&#x27;システム管理者&#x27;};return settingsState.permissions[settingsRole];}
 function settingsRefreshIcons(){if(typeof lucide!==&#x27;undefined&#x27;)lucide.createIcons({attrs:{width:18,height:18}});}
 function renderSettings(){
+ q(&#x27;#settings-session-note&#x27;).hidden=settingsTab===&#x27;masters&#x27;&amp;&amp;pcmUI.screen===&#x27;solar-existing&#x27;;
  qa(&#x27;[data-setting]&#x27;).forEach(b=&gt;b.setAttribute(&#x27;aria-selected&#x27;,String(b.dataset.setting===settingsTab)));
  const panel=q(&#x27;#settings-demo-detail&#x27;);panel.setAttribute(&#x27;aria-labelledby&#x27;,&#x27;settings-tab-&#x27;+settingsTab);
  if(settingsTab===&#x27;users&#x27;){
@@ -5164,7 +5165,7 @@ function pcmFilter(){return pcmUI.filters[pcmUI.screen]||=( {search:&#x27;&#x27;
 function pcmRecords(kind=pcmUI.screen){return pcmData[pcmKinds[kind].collection];}
 function pcmName(kind,row){return kind===&#x27;assignees&#x27;?pcmEmployee(row.employeeId)?.name||&#x27;社員未特定&#x27;:row.name;}
 function pcmBlank(kind){return kind===&#x27;suppliers&#x27;?{id:&#x27;&#x27;,code:&#x27;&#x27;,name:&#x27;&#x27;,contact:&#x27;&#x27;,email:&#x27;&#x27;,phone:&#x27;&#x27;,active:true,memo:&#x27;&#x27;,term:&#x27;manual&#x27;}:kind===&#x27;employees&#x27;?{id:&#x27;&#x27;,code:&#x27;&#x27;,name:&#x27;&#x27;,department:&#x27;購買&#x27;,active:true,memo:&#x27;&#x27;}:{id:&#x27;&#x27;,employeeId:&#x27;&#x27;,sort:30,active:true};}
-function pcmNavigation(){return &#x27;&lt;div class=&quot;pcm-navigation&quot; aria-label=&quot;マスターの分類&quot;&gt;&lt;section&gt;&lt;h4&gt;共通&lt;/h4&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-pcm-screen=&quot;employees&quot; aria-pressed=&quot;&#x27;+(pcmUI.screen===&#x27;employees&#x27;)+&#x27;&quot;&gt;社員・担当者&lt;/button&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;購買&lt;/h4&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-pcm-screen=&quot;suppliers&quot; aria-pressed=&quot;&#x27;+(pcmUI.screen===&#x27;suppliers&#x27;)+&#x27;&quot;&gt;仕入先&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-pcm-screen=&quot;assignees&quot; aria-pressed=&quot;&#x27;+(pcmUI.screen===&#x27;assignees&#x27;)+&#x27;&quot;&gt;担当者設定&lt;/button&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;その他&lt;/h4&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-pcm-screen=&quot;legacy&quot; aria-pressed=&quot;&#x27;+(pcmUI.screen===&#x27;legacy&#x27;)+&#x27;&quot;&gt;既存の共通マスタ&lt;/button&gt;&lt;/section&gt;&lt;/div&gt;&#x27;;}
+function pcmNavigation(){return &#x27;&lt;div class=&quot;pcm-navigation&quot; aria-label=&quot;マスターの分類&quot;&gt;&lt;section&gt;&lt;h4&gt;共通&lt;/h4&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-pcm-screen=&quot;employees&quot; aria-pressed=&quot;&#x27;+(pcmUI.screen===&#x27;employees&#x27;)+&#x27;&quot;&gt;社員・担当者&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-pcm-screen=&quot;solar-existing&quot; aria-pressed=&quot;&#x27;+(pcmUI.screen===&#x27;solar-existing&#x27;)+&#x27;&quot;&gt;太陽光の既設案件&lt;/button&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;購買&lt;/h4&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-pcm-screen=&quot;suppliers&quot; aria-pressed=&quot;&#x27;+(pcmUI.screen===&#x27;suppliers&#x27;)+&#x27;&quot;&gt;仕入先&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-pcm-screen=&quot;assignees&quot; aria-pressed=&quot;&#x27;+(pcmUI.screen===&#x27;assignees&#x27;)+&#x27;&quot;&gt;担当者設定&lt;/button&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;その他&lt;/h4&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-pcm-screen=&quot;legacy&quot; aria-pressed=&quot;&#x27;+(pcmUI.screen===&#x27;legacy&#x27;)+&#x27;&quot;&gt;既存の共通マスタ&lt;/button&gt;&lt;/section&gt;&lt;/div&gt;&#x27;;}
 function pcmOpen(kind,fromPurchase=false){if(fromPurchase)pcmUI.returnTo={business:pcB(),view:lifecycleClone(pcuView()),filters:lifecycleClone(pcF())};pcmUI.screen=kind;pcmUI.message=&#x27;&#x27;;pcmUI.error=&#x27;&#x27;;settingsTab=&#x27;masters&#x27;;showPage(&#x27;settings&#x27;);}
 function pcmReturn(){const ctx=pcmUI.returnTo;if(ctx){departmentState(&#x27;procurement&#x27;).business=ctx.business;pcuViews[ctx.business]=lifecycleClone(ctx.view);pcUI.filters[ctx.business]=lifecycleClone(ctx.filters);}else{pcuView().tab=&#x27;bulk&#x27;;}pcmUI.returnTo=null;showPage(&#x27;procurement&#x27;);}
 function pcmStart(id=&#x27;&#x27;){const kind=pcmUI.screen,old=pcmUI.drafts[kind];if(old?.dirty&amp;&amp;(old.values.id||&#x27;&#x27;)===id){renderSettings();return;}if(old?.dirty&amp;&amp;(old.values.id||&#x27;&#x27;)!==id){pcmUI.error=&#x27;編集中の内容を保存するか、「入力を取り消す」を選んでから別の登録を開いてください。&#x27;;renderSettings();return;}const row=id?pcmRecords().find(r=&gt;r.id===id):pcmBlank(kind);if(!row)return;pcmUI.drafts[kind]={before:id?lifecycleClone(row):null,values:lifecycleClone(row),dirty:false};pcmUI.message=&#x27;&#x27;;pcmUI.error=&#x27;&#x27;;renderSettings();}
@@ -5178,7 +5179,7 @@ function pcmTable(headers,rows){return &#x27;&lt;div class=&quot;s-scroll&quot;&
 function pcmValidate(kind,row){const rows=pcmRecords(kind);if(kind===&#x27;assignees&#x27;){const e=pcmEmployee(row.employeeId);if(!e)throw new Error(&#x27;社員を選択してください。&#x27;);if(!row.id&amp;&amp;!e.active)throw new Error(&#x27;有効な社員を選択してください。&#x27;);if(rows.some(a=&gt;a.id!==row.id&amp;&amp;a.employeeId===row.employeeId))throw new Error(&#x27;この社員は購買担当者に登録済みです。既存の設定を編集してください。&#x27;);if(row.sort===&#x27;&#x27;||!Number.isSafeInteger(Number(row.sort))||Number(row.sort)&lt;0)throw new Error(&#x27;表示順は0以上の整数で入力してください。&#x27;);row.sort=Number(row.sort);}else{row.code=row.code.trim();row.name=row.name.trim();if(!row.code||!row.name)throw new Error(kind===&#x27;suppliers&#x27;?&#x27;仕入先コードと会社名を入力してください。&#x27;:&#x27;社員コードと氏名を入力してください。&#x27;);if(rows.some(r=&gt;r.id!==row.id&amp;&amp;pcmKey(r.code)===pcmKey(row.code)))throw new Error(kind===&#x27;suppliers&#x27;?&#x27;仕入先コードが重複しています。&#x27;:&#x27;社員コードが重複しています。&#x27;);if(kind===&#x27;suppliers&#x27;&amp;&amp;row.email&amp;&amp;!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email))throw new Error(&#x27;メールアドレスの形式を確認してください。&#x27;);}}
 async function pcmSave(){const kind=pcmUI.screen,draft=pcmUI.drafts[kind];if(!draft)return;pcmUI.error=&#x27;&#x27;;const next=lifecycleClone(draft.values);try{pcmValidate(kind,next);}catch(e){pcmUI.error=e.message;renderSettings();return;}let error=&#x27;&#x27;;const ok=await lifecycleTransaction(()=&gt;{const rows=pcmRecords(kind),current=rows.find(r=&gt;r.id===next.id);if(draft.before&amp;&amp;JSON.stringify(current)!==JSON.stringify(draft.before))throw new Error(&#x27;別の操作で更新されています。入力を取り消し、最新値を確認してください。&#x27;);pcmValidate(kind,next);if(current)Object.assign(current,next);else rows.push({...next,id:pcId(kind===&#x27;employees&#x27;?&#x27;employee&#x27;:kind===&#x27;suppliers&#x27;?&#x27;supplier&#x27;:&#x27;assignee&#x27;)});pcmSyncSuppliers();},()=&gt;{pcmUI.drafts[kind]=null;pcmUI.message=pcmKinds[kind].label+&#x27;を保存しました。購買の候補に反映しました。&#x27;;},e=&gt;{error=e.message;});if(ok)pcmUI.error=&#x27;&#x27;;if(!ok)pcmUI.error=&#x27;保存できません。入力内容は保持しています。&#x27;+(error||&#x27;保存処理中です。時間をおいて再度お試しください。&#x27;);renderSettings();}
 async function pcmToggle(id){const kind=pcmUI.screen;let error=&#x27;&#x27;;const ok=await lifecycleTransaction(()=&gt;{const row=pcmRecords(kind).find(r=&gt;r.id===id);if(!row)throw new Error(&#x27;対象が見つかりません。&#x27;);row.active=!row.active;pcmSyncSuppliers();},()=&gt;{pcmUI.message=&#x27;有効状態を保存しました。過去の発注の名称・関連付けは保持しています。&#x27;;},e=&gt;{error=e.message;});if(!ok)pcmUI.error=&#x27;保存できません。&#x27;+(error||&#x27;保存処理中です。&#x27;);else pcmUI.error=&#x27;&#x27;;renderSettings();}
-const pcmRenderSettings=renderSettings;renderSettings=function(){pcmRenderSettings();q(&#x27;#settings-tab-masters&#x27;).textContent=&#x27;マスター管理&#x27;;if(settingsTab!==&#x27;masters&#x27;)return;const panel=q(&#x27;#settings-demo-detail&#x27;);if(pcmUI.screen===&#x27;legacy&#x27;)panel.insertAdjacentHTML(&#x27;afterbegin&#x27;,pcmNavigation()+(pcmUI.returnTo?&#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-pcm-action=&quot;return&quot;&gt;購買の入力へ戻る&lt;/button&gt;&#x27;:&#x27;&#x27;));else panel.innerHTML=pcmRender();settingsRefreshIcons();};
+const pcmRenderSettings=renderSettings;renderSettings=function(){pcmRenderSettings();q(&#x27;#settings-tab-masters&#x27;).textContent=&#x27;マスター管理&#x27;;if(settingsTab!==&#x27;masters&#x27;)return;const panel=q(&#x27;#settings-demo-detail&#x27;);if(pcmUI.screen===&#x27;legacy&#x27;)panel.insertAdjacentHTML(&#x27;afterbegin&#x27;,pcmNavigation()+(pcmUI.returnTo?&#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-pcm-action=&quot;return&quot;&gt;購買の入力へ戻る&lt;/button&gt;&#x27;:&#x27;&#x27;));else if(pcmUI.screen===&#x27;solar-existing&#x27;)panel.innerHTML=solarMasterHTML();else panel.innerHTML=pcmRender();settingsRefreshIcons();};
 const pcmSettingsHandle=settingsHandleClick;settingsHandleClick=function(b){if(b.dataset.pcmOpen){pcmOpen(b.dataset.pcmOpen,true);return true;}if(b.dataset.pcmScreen){pcmUI.screen=b.dataset.pcmScreen;pcmUI.error=&#x27;&#x27;;pcmUI.message=&#x27;&#x27;;renderSettings();return true;}if(b.dataset.pcmAction){const a=b.dataset.pcmAction;if(a===&#x27;return&#x27;)pcmReturn();if(a===&#x27;new&#x27;)pcmStart();if(a===&#x27;edit&#x27;)pcmStart(b.dataset.pcmId);if(a===&#x27;cancel&#x27;){pcmUI.drafts[pcmUI.screen]=null;pcmUI.error=&#x27;&#x27;;pcmUI.message=&#x27;未保存のマスター入力を取り消しました。&#x27;;renderSettings();}if(a===&#x27;save&#x27;)pcmSave();if(a===&#x27;toggle&#x27;)pcmToggle(b.dataset.pcmId);return true;}return pcmSettingsHandle(b);};
 root.addEventListener(&#x27;submit&#x27;,e=&gt;{if(e.target.id===&#x27;pcm-form&#x27;){e.preventDefault();if(!lifecycleState.busy)pcmSave();}});
 root.addEventListener(&#x27;keydown&#x27;,e=&gt;{if(e.key===&#x27;Enter&#x27;&amp;&amp;e.target.matches(&#x27;#pcm-form input&#x27;)){e.preventDefault();if(!lifecycleState.busy)pcmSave();}});
@@ -5402,7 +5403,7 @@ function pinControl(s,key,bulk=false,bulkLabel=&#x27;&#x27;){const f=pinFields[k
 function pinEquipmentButton(s){const v=pinWorking(s),count=v.batteryModels.length+v.pcsModels.length;return &#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn &#x27;+(pinDirty(s,&#x27;batteryModels&#x27;)||pinDirty(s,&#x27;pcsModels&#x27;)?&#x27;is-dirty&#x27;:&#x27;&#x27;)+&#x27;&quot; data-pin-equipment=&quot;&#x27;+s.internalId+&#x27;&quot;&gt;設備明細を編集&lt;/button&gt;&lt;small&gt;蓄電池 &#x27;+v.batteryModels.length+&#x27;型式 ／ PCS &#x27;+v.pcsModels.length+&#x27;型式&#x27;+(count?&#x27;&#x27;:&#x27;（未登録）&#x27;)+&#x27;&lt;/small&gt;&#x27;;}
 function pinFieldKeys(b){return [&#x27;caseType&#x27;,&#x27;applicantName&#x27;,&#x27;acCapacityKw&#x27;,pinDCKey(b),&#x27;landDesignation&#x27;,&#x27;landDesignationOther&#x27;,&#x27;landClassification&#x27;,&#x27;landClassificationOther&#x27;].filter(Boolean);}
 function pinEquipmentRead(s){const v=pinWorking(s);return [&#x27;batteryModels&#x27;,&#x27;pcsModels&#x27;].map(key=&gt;&#x27;&lt;h4&gt;&#x27;+(key===&#x27;batteryModels&#x27;?&#x27;蓄電池&#x27;:&#x27;PCS&#x27;)+&#x27;型式／台数（台）&lt;/h4&gt;&#x27;+(v[key].length?&#x27;&lt;ul&gt;&#x27;+v[key].map(r=&gt;&#x27;&lt;li&gt;&#x27;+pinEsc(r.model)+&#x27; ／ &#x27;+pinEsc(r.qty)+&#x27;台&lt;/li&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/ul&gt;&#x27;:&#x27;&lt;p&gt;未登録&lt;/p&gt;&#x27;)).join(&#x27;&#x27;);}
-function pinDetail(s){return &#x27;&lt;section class=&quot;s-box pin-detail&quot; data-pin-case=&quot;&#x27;+s.internalId+&#x27;&quot;&gt;&lt;div class=&quot;s-boxhead&quot;&gt;&lt;h3&gt;起案・基本設備情報&lt;/h3&gt;&lt;/div&gt;&lt;div class=&quot;du-padded&quot;&gt;&lt;p class=&quot;s-muted&quot;&gt;起案区分は案件の種類です。採番元：&#x27;+(s.origin===&#x27;power&#x27;?&#x27;電力申請起点&#x27;:s.origin===&#x27;realestate&#x27;?&#x27;不動産起点&#x27;:&#x27;未登録&#x27;)+&#x27;。名義は顧客・主担当者とは別項目です。&lt;/p&gt;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+pinFieldKeys(lifecycleBusiness(s)).map(k=&gt;pinControl(s,k)).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+solarInitiationRead(s)+pinEquipmentRead(s)+pinEquipmentButton(s)+&#x27;&lt;/div&gt;&lt;/section&gt;&#x27;;}
+function pinDetail(s){return &#x27;&lt;section class=&quot;s-box pin-detail&quot; data-pin-case=&quot;&#x27;+s.internalId+&#x27;&quot;&gt;&lt;div class=&quot;s-boxhead&quot;&gt;&lt;h3&gt;起案・基本設備情報&lt;/h3&gt;&lt;/div&gt;&lt;div class=&quot;du-padded&quot;&gt;&lt;p class=&quot;s-muted&quot;&gt;起案区分は案件の種類です。採番元：&#x27;+(s.origin===&#x27;power&#x27;?&#x27;電力申請起点&#x27;:s.origin===&#x27;realestate&#x27;?&#x27;不動産起点&#x27;:s.origin===&#x27;settings&#x27;?&#x27;既設案件マスター&#x27;:&#x27;未登録&#x27;)+&#x27;。名義は顧客・主担当者とは別項目です。&lt;/p&gt;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+pinFieldKeys(lifecycleBusiness(s)).map(k=&gt;pinControl(s,k)).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+solarInitiationRead(s)+pinEquipmentRead(s)+pinEquipmentButton(s)+&#x27;&lt;/div&gt;&lt;/section&gt;&#x27;;}
 for(const [alias,key] of Object.entries(pinAliases))powerAllFields[alias]={key:alias,label:pinFields[key].label,type:&#x27;text&#x27;};
 const powerBulkCaseFields={name:{label:&#x27;案件名称&#x27;},mainOwner:{label:&#x27;担当者&#x27;},address:{label:&#x27;案件住所&#x27;}};
 const powerBulkEquipmentFields={
@@ -5605,6 +5606,30 @@ function solarCandidateRows(cases,section){
    solarOpenButton(s,&#x27;既存案件を開く&#x27;,mode)+&#x27;&lt;/div&gt;&#x27;;
  }).join(&#x27;&#x27;);
 }
+function solarMatchesQuery(s,query){
+ return [approvalSearchText(s),s.name,solarAddress(s),solarCertificationId(s)]
+  .some(value=&gt;lifecycleNormalize(value).includes(query));
+}
+function solarMasterActive(){
+ return approvalPage===&#x27;settings&#x27;&amp;&amp;settingsTab===&#x27;masters&#x27;&amp;&amp;pcmUI.screen===&#x27;solar-existing&#x27;;
+}
+function solarMasterRows(query){
+ const cases=solarSources().filter(s=&gt;s.power?.solarExisting&amp;&amp;solarMatchesQuery(s,query));
+ if(!cases.length)return &#x27;&lt;tr&gt;&lt;td colspan=&quot;5&quot;&gt;&#x27;+(query?&#x27;条件に一致する既設案件はありません。&#x27;:&#x27;既設情報が登録された案件はありません。&#x27;)+&#x27;&lt;/td&gt;&lt;/tr&gt;&#x27;;
+ return cases.map(s=&gt;&#x27;&lt;tr&gt;&lt;td&gt;&#x27;+lifecycleEsc(approvalNumber(s))+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+lifecycleEsc(s.name)+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+
+  lifecycleEsc(solarAddress(s))+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+lifecycleEsc(solarCertificationId(s))+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+
+  solarOpenButton(s,&#x27;編集&#x27;,&#x27;existing&#x27;)+&#x27;&lt;/td&gt;&lt;/tr&gt;&#x27;).join(&#x27;&#x27;);
+}
+function solarMasterHTML(){
+ const filter=pcmFilter();
+ return pcmNavigation()+&#x27;&lt;div class=&quot;s-toolbar&quot;&gt;&lt;h3&gt;マスター管理 ／ 太陽光の既設案件&lt;/h3&gt;&#x27;+
+  &#x27;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-solar-master-new&gt;既設案件を登録&lt;/button&gt;&lt;/div&gt;&#x27;+
+  &#x27;&lt;p&gt;未登録の自社正式案件を登録します。登録済み案件の設備情報は、電力申請のデータ入力からも追記・変更できます。&lt;/p&gt;&#x27;+
+  &#x27;&lt;label class=&quot;s-label&quot;&gt;案件番号・案件名称・案件住所・設備認定IDで絞り込み&#x27;+
+  &#x27;&lt;input type=&quot;search&quot; id=&quot;solar-master-query&quot; value=&quot;&#x27;+lifecycleEsc(filter.search)+&#x27;&quot;&gt;&lt;/label&gt;&#x27;+
+  &#x27;&lt;div class=&quot;s-scroll&quot;&gt;&lt;table class=&quot;s-settings-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;案件番号&lt;/th&gt;&lt;th&gt;案件名称&lt;/th&gt;&lt;th&gt;案件住所&lt;/th&gt;&lt;th&gt;設備認定ID&lt;/th&gt;&lt;th&gt;操作&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&#x27;+
+  &#x27;&lt;tbody id=&quot;solar-master-rows&quot;&gt;&#x27;+solarMasterRows(lifecycleNormalize(filter.search))+&#x27;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&#x27;;
+}
 function solarSearch(){
  const query=lifecycleNormalize(q(&#x27;#lc-solar-query&#x27;).value);
  const result=q(&#x27;#solar-search-results&#x27;);
@@ -5612,13 +5637,12 @@ function solarSearch(){
  const seeded=query===lifecycleNormalize(solarSearchTerm(solarSearchDraft));
  const cases=solarSources().filter(s=&gt;{
   const {name,address,certificationId}=solarIdentity(s);
-  return [approvalSearchText(s),name,address,certificationId].some(value=&gt;lifecycleNormalize(value).includes(query))||
+  return solarMatchesQuery(s,query)||
    seeded&amp;&amp;(solarSimilar(solarProjectName(solarSearchDraft.name),solarProjectName(name))||solarSimilar(solarSearchDraft.address,address)||
     !!certificationId&amp;&amp;lifecycleNormalize(certificationId)===lifecycleNormalize(solarSearchDraft.certificationId));
  });
- result.innerHTML=(cases.length?&#x27;&lt;strong&gt;検索結果 &#x27;+cases.length+&#x27;件&lt;/strong&gt;&#x27;+solarCandidateRows(cases,&#x27;existing&#x27;):&#x27;&lt;p&gt;検索条件に一致する案件はありません。&lt;/p&gt;&#x27;)+
-  &#x27;&lt;p&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; id=&quot;solar-confirm-no-match&quot;&gt; 該当する登録済み案件がないことを確認しました&lt;/label&gt;&lt;/p&gt;&#x27;+
-  &#x27;&lt;p&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-solar-direct disabled&gt;未登録の自社正式案件を登録&lt;/button&gt;&lt;/p&gt;&#x27;;
+ result.innerHTML=cases.length?&#x27;&lt;strong&gt;検索結果 &#x27;+cases.length+&#x27;件&lt;/strong&gt;&#x27;+solarCandidateRows(cases,&#x27;existing&#x27;):
+  &#x27;&lt;p&gt;検索条件に一致する案件はありません。未登録の自社正式案件は「設定 → マスター管理 → 太陽光の既設案件」から登録してください。&lt;/p&gt;&#x27;;
 }
 const solarSearchTerm=draft=&gt;draft.name||draft.address||draft.certificationId||&#x27;&#x27;;
 function solarOpenSearch(focus,draft={}){
@@ -5658,7 +5682,7 @@ function solarOpenEditor(section,source,focus,prefill={}){
   &#x27;&lt;section class=&quot;pin-block&quot;&gt;&lt;h3&gt;&#x27;+heading+&#x27;&lt;/h3&gt;&#x27;+fieldGrid(group)+&#x27;&lt;/section&gt;&#x27;).join(&#x27;&#x27;):fieldGrid(solarFields.existing);
  const certification=section===&#x27;new&#x27;?&#x27;&lt;div class=&quot;lc-grid&quot;&gt;&#x27;+solarControl(solarCertificationField,initial.certificationId)+&#x27;&lt;/div&gt;&#x27;:&#x27;&#x27;;
  const subtitle=source?&#x27;案件番号 &#x27;+approvalNumber(source)+(source.maintenanceOnly?&#x27; ／ メンテナンス単独受託&#x27;:&#x27;&#x27;):
-  section===&#x27;existing&#x27;?&#x27;未登録の自社正式案件&#x27;:&#x27;新規案件起案&#x27;;
+  section===&#x27;existing&#x27;?&#x27;既設案件マスター ／ 未登録の自社正式案件&#x27;:&#x27;新規案件起案&#x27;;
  const history=source?.power?.solarCertificationHistory||[];
  const idHistory=history.length?&#x27;&lt;details&gt;&lt;summary&gt;設備認定IDの変更履歴&lt;/summary&gt;&lt;ul&gt;&#x27;+
   history.map(({before,after,at})=&gt;&#x27;&lt;li&gt;&#x27;+lifecycleEsc((at?approvalTime(at):&#x27;旧版の保存値&#x27;)+&#x27; ／ &#x27;+(before||&#x27;未登録&#x27;)+&#x27; → &#x27;+(after||&#x27;未登録&#x27;))+&#x27;&lt;/li&gt;&#x27;).join(&#x27;&#x27;)+
@@ -5672,7 +5696,7 @@ function solarOpenEditor(section,source,focus,prefill={}){
  solarRefreshCandidates();
 }
 function solarSubmitLabel(section,source,caseType){
- if(section===&#x27;new&#x27;&amp;&amp;caseType===&#x27;existing&#x27;)return source?&#x27;同じ案件に既設情報を追記&#x27;:&#x27;登録済み案件を検索して既設情報を登録&#x27;;
+ if(section===&#x27;new&#x27;&amp;&amp;caseType===&#x27;existing&#x27;)return source?&#x27;同じ案件に既設情報を追記&#x27;:&#x27;既設案件を検索・編集&#x27;;
  return source?&#x27;保存&#x27;:section===&#x27;existing&#x27;?&#x27;P番号を発行して保存&#x27;:&#x27;起案して番号発行&#x27;;
 }
 function solarReadFields(section){
@@ -5701,7 +5725,8 @@ function solarRefreshCandidates(){
 }
 function solarCreateCase(section,values){
  const existing=section===&#x27;existing&#x27;;
- lifecycleState.origin=&#x27;power&#x27;;
+ if(existing&amp;&amp;!solarMasterActive())throw new Error(&#x27;既設案件の初回登録は設定のマスター管理から行ってください。&#x27;);
+ lifecycleState.origin=existing?&#x27;settings&#x27;:&#x27;power&#x27;;
  const number=lifecycleNextNumber(existing?&#x27;P&#x27;:&#x27;G&#x27;);
  const source=lifecycleNewSource({name:values.name,prefecture:&#x27;&#x27;,city:&#x27;&#x27;,street:values.address,business:&#x27;solar&#x27;,
   owner:values.owner||approvalUser().name,broker:values.broker||&#x27;&#x27;,memo:&#x27;&#x27;,files:[]},number);
@@ -5789,10 +5814,15 @@ async function solarSave(){
   return s;
  },s=&gt;{
   lifecycleDialog.close();
-  solarSection=section;
-  if(section===&#x27;new&#x27;)powerUI.tab=&#x27;bulk&#x27;;
-  renderPower();
-  q(&#x27;[data-solar-open=&quot;&#x27;+s.internalId+&#x27;&quot;]&#x27;)?.focus({preventScroll:true});
+  if(solarMasterActive()){
+   renderSettings();
+   (q(&#x27;#solar-master-rows [data-solar-open=&quot;&#x27;+s.internalId+&#x27;&quot;]&#x27;)||q(&#x27;[data-solar-master-new]&#x27;)).focus({preventScroll:true});
+  }else{
+   solarSection=section;
+   if(section===&#x27;new&#x27;)powerUI.tab=&#x27;bulk&#x27;;
+   renderPower();
+   q(&#x27;#power-workspace [data-solar-open=&quot;&#x27;+s.internalId+&#x27;&quot;]&#x27;)?.focus({preventScroll:true});
+  }
   lifecycleMessage(approvalNumber(s)+&#x27; に保存しました。&#x27;);
  },e=&gt;{error.textContent=e.message;});
 }
@@ -5866,8 +5896,8 @@ root.addEventListener(&#x27;click&#x27;,e=&gt;{
  const button=e.target.closest(&#x27;button&#x27;);
  if(!button||lifecycleState.busy)return;
  if(button.hasAttribute(&#x27;data-solar-search&#x27;))solarSearch();
- if(button.hasAttribute(&#x27;data-solar-direct&#x27;)&amp;&amp;lifecycleState.mode===&#x27;solar-search&#x27;&amp;&amp;q(&#x27;#solar-confirm-no-match&#x27;)?.checked){
-  solarOpenEditor(&#x27;existing&#x27;,null,lifecycleState.focus,solarSearchDraft);
+ if(button.hasAttribute(&#x27;data-solar-master-new&#x27;)&amp;&amp;solarMasterActive()){
+  solarOpenEditor(&#x27;existing&#x27;,null,button);
  }
  if(button.dataset.solarOpen){
   const source=pinSource(button.dataset.solarOpen);
@@ -5879,12 +5909,14 @@ root.addEventListener(&#x27;click&#x27;,e=&gt;{
  }
 });
 lifecycleDialog.addEventListener(&#x27;change&#x27;,e=&gt;{
- if(lifecycleState.mode===&#x27;solar-search&#x27;&amp;&amp;e.target.id===&#x27;solar-confirm-no-match&#x27;){
-  q(&#x27;[data-solar-direct]&#x27;).disabled=!e.target.checked;
- }
  if(lifecycleState.mode===&#x27;solar-editor&#x27;&amp;&amp;e.target.id===&#x27;lc-solar-caseType&#x27;){
   q(&#x27;#lc-submit&#x27;).textContent=solarSubmitLabel(&#x27;new&#x27;,solarEditor.source,e.target.value);
  }
+});
+root.addEventListener(&#x27;input&#x27;,e=&gt;{
+ if(e.target.id!==&#x27;solar-master-query&#x27;)return;
+ pcmFilter().search=e.target.value;
+ q(&#x27;#solar-master-rows&#x27;).innerHTML=solarMasterRows(lifecycleNormalize(e.target.value));
 });
 lifecycleDialog.addEventListener(&#x27;input&#x27;,e=&gt;{
  if(lifecycleState.mode===&#x27;solar-editor&#x27;&amp;&amp;e.target.matches(&#x27;#lc-solar-name,#lc-solar-address,#lc-solar-certificationId&#x27;)&amp;&amp;!e.isComposing){
