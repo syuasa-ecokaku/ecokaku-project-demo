@@ -84,11 +84,51 @@ def run():
         dialog.locator('#lc-solar-name').fill('八ヶ岳東試験設備')
         dialog.locator('#lc-solar-address').fill('架空県八ヶ岳市東1番')
         dialog.locator('#lc-solar-caseType').select_option('new')
+        initial_fields = dialog.locator('.pin-block').first.locator('select, input')
+        assert initial_fields.evaluate_all('(fields) => fields.slice(0, 4).map(field => field.id)') == [
+            'lc-solar-caseType', 'lc-solar-applicationType', 'lc-solar-businessType', 'lc-solar-name']
+        application = dialog.get_by_role('combobox', name='申請区分', exact=True)
+        business = dialog.get_by_role('combobox', name='事業種別', exact=True)
+        assert application.locator('option').all_text_contents() == ['選択してください', 'FIT', 'FIP', '非FIT']
+        assert business.locator('option').all_text_contents() == ['太陽光', '太陽光（蓄電併設）']
+        expect(application).to_have_value('')
+        application.select_option('FIP')
+        business.select_option('太陽光（蓄電併設）')
+        dialog.get_by_label('AC容量（kW）', exact=True).fill('49.5')
+        dialog.get_by_label('DC太陽光合計出力（kW）', exact=True).fill('72.8')
+        panels = dialog.locator('[data-pin-models=panelModels]')
+        expect(panels.get_by_role('heading', name='太陽光パネル型式／枚数（枚）')).to_be_visible()
+        panels.get_by_role('button', name='行を追加').click()
+        expect(panels.locator('[data-pin-row]')).to_have_count(2)
+        panels.locator('[data-pin-row]').last.get_by_role('button', name='行を削除').click()
+        expect(panels.locator('[data-pin-row]')).to_have_count(1)
+        panels.get_by_role('button', name='行を追加').click()
+        for index, (model, qty) in enumerate([('PV-A400', '100'), ('PV-B410', '80')]):
+            panel = panels.locator('[data-pin-row]').nth(index)
+            panel.get_by_label('型式', exact=True).fill(model)
+            panel.get_by_label('枚数（枚）', exact=True).fill(qty)
+        pcs = dialog.locator('[data-pin-models=pcsModels]')
+        expect(pcs.get_by_role('heading', name='PCS型式／台数（台）')).to_be_visible()
+        pcs.get_by_label('型式', exact=True).fill('PCS-25K')
+        pcs.get_by_label('台数（台）', exact=True).fill('2')
+        panel_qty = panels.locator('[data-pin-row]').last.get_by_label('枚数（枚）', exact=True)
+        panel_qty.fill('1.5')
+        dialog.locator('#lc-submit').click()
+        expect(dialog.locator('#lc-error')).to_contain_text('枚数は正の整数')
+        panel_qty.fill('80')
         dialog.locator('#lc-submit').click()
         expect(dialog).to_be_hidden()
         new_case = next(c for c in cases() if c['name'] == '八ヶ岳東試験設備')
         new_id = new_case['id']
         assert new_case['baseNumber'].startswith('G-')
+        metadata = new_case['power']['solarNew']
+        assert metadata['applicationType'] == 'FIP' and metadata['businessType'] == '太陽光（蓄電併設）'
+        assert [(row['model'], row['qty']) for row in metadata['panelModels']] == [('PV-A400', 100), ('PV-B410', 80)]
+        assert all(type(row['qty']) is int for row in metadata['panelModels'])
+        intake = new_case['power']['intake']
+        assert intake['solarCapacityKw'] == 72.8 and intake['acCapacityKw'] == 49.5
+        assert 'batteryCapacityKwh' not in intake and intake['batteryModels'] == []
+        assert intake['pcsModels'][0]['qty'] == 2
 
         existing_id = 'P-00001'  # Intentionally the same ID as a battery case.
         groups.select_option('existing')
@@ -96,6 +136,9 @@ def run():
         dialog.locator('#lc-solar-query').fill(existing_id)
         dialog.locator('[data-solar-search]').click()
         dialog.locator('#solar-search-results [data-solar-open]').click()
+        expect(dialog.locator('#lc-solar-applicationType option')).to_have_text(['未登録', 'FIT', 'FIP'])
+        expect(dialog.locator('#lc-solar-equipmentType option')).to_have_count(7)
+        expect(dialog.locator('[data-pin-models=panelModels]')).to_have_count(0)
         dialog.locator('#lc-submit').click()
         expect(dialog).to_be_hidden()
         initial_cases = cases()
@@ -141,6 +184,19 @@ def run():
         expect(workspace.locator('.pw-draft-count')).to_contain_text('変更項目 0件')
         page.reload(wait_until='networkidle')
         bulk('solar')
+        groups.select_option('new')
+        workspace.locator(f'[data-solar-row="{new_case["internalId"]}"] [data-solar-mode=new]').click()
+        expect(application).to_have_value('FIP')
+        expect(business).to_have_value('太陽光（蓄電併設）')
+        expect(dialog.get_by_label('DC太陽光合計出力（kW）', exact=True)).to_have_value('72.8')
+        expect(dialog.get_by_label('AC容量（kW）', exact=True)).to_have_value('49.5')
+        for index, (model, qty) in enumerate([('PV-A400', '100'), ('PV-B410', '80')]):
+            panel = panels.locator('[data-pin-row]').nth(index)
+            expect(panel.get_by_label('型式', exact=True)).to_have_value(model)
+            expect(panel.get_by_label('枚数（枚）', exact=True)).to_have_value(qty)
+        expect(pcs.get_by_label('台数（台）', exact=True)).to_have_value('2')
+        dialog.locator('[data-lc-close]').first.click()
+        print(f'PASS {new_case["baseNumber"]}: saved FIP, solar with battery, DC 72.8 kW, two panel rows and PCS after reload')
         groups.select_option('consultation')
         expect(cell(new_id, 'preconsultationAppliedAt')).to_have_value('2026-05-11')
         expect(cell(new_id, 'preconsultationAnsweredAt')).to_have_value('2026-05-15')

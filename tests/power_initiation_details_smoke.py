@@ -79,7 +79,7 @@ def run():
   lc('solar-applicantName').fill('修正した架空申請名義')
   lc('solar-acCapacityKw').fill('0')
   submit()
-  expect(lc('error')).to_contain_text('AC発電出力：0より大きい')
+  expect(lc('error')).to_contain_text('AC容量（kW）：0より大きい')
   lc('solar-acCapacityKw').fill('21.25')
   submit()
   open_case(s)

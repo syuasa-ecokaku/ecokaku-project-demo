@@ -98,10 +98,10 @@ def run():
         expect(workspace.get_by_role('button', name='新設を入力', exact=True)).to_have_count(0)
         new_case_button.click()
         expect(dialog.get_by_role('heading', name='基本情報・設備（新設）')).to_be_visible()
-        assert options('applicationType') == ['未登録', 'FIT', 'FIP', '非FIT']
+        assert options('applicationType') == ['選択してください', 'FIT', 'FIP', '非FIT']
         assert options('caseType') == ['未登録', '既設案件', '新規案件', 'EPC案件', '権利譲渡案件', '申請依頼案件']
         business_options = ['未登録', '特高太陽光', '高圧太陽光', '低圧太陽光', '特高太陽光・蓄電併設', '高圧太陽光・蓄電併設', '低圧太陽光・蓄電併設']
-        assert options('equipmentType') == business_options
+        assert options('businessType') == ['太陽光', '太陽光（蓄電併設）']
         close()
 
         groups.select_option('existing')
@@ -348,8 +348,8 @@ window.seedSolarLegacy=()=>lifecycleTransaction(()=>{
  s.powerLinked=true;
  s.name='旧版太陽光10号';
  (s.common||={}).address='架空県旧版市10番';
- s.power={values:{'7':s.name,'追加1':s.common.address},intake:{applicantName:'旧版の申請法人'},
-  solarNew:{certificationId:'LEGACY-A'},
+ s.power={values:{'7':s.name,'追加1':s.common.address},intake:{applicantName:'旧版の申請法人',batteryCapacityKwh:999},
+  solarNew:{certificationId:'LEGACY-A',equipmentType:'高圧太陽光・蓄電併設'},
   solarExisting:{name:'旧版太陽光11号',address:'架空県旧版市11番',certificationId:'LEGACY-B',certificationHolder:'旧版の認定法人'},
   history:[{text:'基本情報・設備（既設）を保存'},{text:'基本情報・設備（新設）を保存'}]};
 });
@@ -380,6 +380,9 @@ window.seedSolarLegacy=()=>lifecycleTransaction(()=>{
             row.locator('[data-solar-mode=' + section + ']').click()
             expect(dialog.locator('#lc-solar-certificationId')).to_have_value('LEGACY-B')
             expect(dialog.locator('#lc-solar-' + name_field)).to_have_value(entity)
+            if section == 'new':
+                expect(dialog.locator('#lc-solar-solarCapacityKw')).to_have_value('')
+                expect(dialog.locator('#lc-solar-businessType')).to_have_value('太陽光（蓄電併設）')
             dialog.get_by_text('設備認定IDの変更履歴', exact=True).click()
             expect(dialog.locator('details')).to_contain_text('LEGACY-A → LEGACY-B')
             dialog.locator('[data-lc-close]').first.click()
