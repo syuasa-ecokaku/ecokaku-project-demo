@@ -5889,19 +5889,102 @@ function solarStageCancel(){
  Object.assign(solarStageFeedback,{errors:[],message:powerCancelMessage});
  renderPower();
 }
+// Four sample applications from the supplied solar ledger. Keep stable identities across upgrades.
+const solarIntakeSamples=[
+ {key:&#x27;sukagawa&#x27;,name:&#x27;㈱エコ革　須賀川ソーラー発電所&#x27;,owner:&#x27;井上さん&#x27;,equipmentType:&#x27;特高太陽光&#x27;,
+  address:&#x27;（非FIT:特高）福島県須賀川市仁井田字後北沢23,24,26-1,27,20,21,22,48-1,-2,-3,-4,-5,-6,58-2,字遠戸入5-1,-2,6,7,8,8-2,9,字籠池1,2,3,4,5,6-1,-2,-3,7,8,9,33&#x27;,
+  land:&#x27;山林・原野・雑種地&#x27;,landArea:39318,ac:14000,dc:25200,panel:&#x27;STP580S-C72/Nsh+&#x27;,panels:43449,pcs:&#x27;TMEIC:PVU-L0750ER(J)&#x27;,pcsCount:21},
+ {key:&#x27;asahi&#x27;,name:&#x27;旭市中谷里8833-2他ソーラー発電所&#x27;,owner:&#x27;尾島さん&#x27;,equipmentType:&#x27;高圧太陽光&#x27;,
+  address:&#x27;（非FIT:高圧）千葉県旭市中谷里字八萩田8833-2,-3,-4,-5,-12,-13,-14,-15,-16,-17,-18,-19,-20,8823-1,-2,-3,8831-1,-2,-3,-4,8832-1,-2&#x27;,
+  land:&#x27;畑&#x27;,landArea:10049,ac:1360,dc:1762.62,panel:&#x27;STP580S-C72/Nsh+&#x27;,panels:3039,pcs:&#x27;SUN2000-50KTL-NHM3&#x27;,pcsCount:28,broker:&#x27;関東工業&#x27;},
+ {key:&#x27;bando&#x27;,name:&#x27;坂東市菅谷2083-1ソーラー発電所&#x27;,owner:&#x27;高雄さん&#x27;,equipmentType:&#x27;低圧太陽光&#x27;,
+  address:&#x27;（非FIT）茨城県坂東市菅谷字向原2083-1&#x27;,land:&#x27;山林&#x27;,landArea:1360,ac:49.5,dc:110.2,panel:&#x27;STP580S-C72/Nsh+&#x27;,panels:190,pcs:&#x27;SUN2000-4.95KTL-NHL2&#x27;,pcsCount:10},
+ {key:&#x27;kanuma&#x27;,name:&#x27;鹿沼市栃窪字向原936ソーラー・蓄電所&#x27;,owner:&#x27;加藤さん&#x27;,equipmentType:&#x27;低圧太陽光・蓄電併設&#x27;,
+  address:&#x27;【太陽光・蓄電池併設】（非FIT:低圧）栃木県鹿沼市栃窪字向原936&#x27;,land:&#x27;山林&#x27;,landArea:9361,ac:49.9,dc:385.92,
+  panel:&#x27;STP620S-H66-Nsh+&#x27;,panels:640,batteryKwh:396.80,battery:&#x27;SigenStack BAT12.0&#x27;,batteries:32,pcs:&#x27;PV 100M1-HYB-JP&#x27;,pcsCount:2,broker:&#x27;地権者&#x27;}
+];
+function solarLoadIntakeSamples(){
+ const known=new Set(solarSources().map(s=&gt;s.internalId));
+ for(const sample of solarIntakeSamples){
+  const id=&#x27;sample-solar-intake-&#x27;+sample.key;
+  if(known.has(id))continue;
+  const {name,owner,address,land,landArea,equipmentType,broker=&#x27;&#x27;}=sample;
+  const source=lifecycleNewSource({business:&#x27;solar&#x27;,name,owner,prefecture:&#x27;&#x27;,city:&#x27;&#x27;,street:address,broker,memo:&#x27;&#x27;,files:[]},lifecycleNextNumber(&#x27;G&#x27;));
+  Object.assign(source,{id,internalId:id,origin:&#x27;power&#x27;,locationParts:null,createdAt:&#x27;&#x27;,createdBy:&#x27;&#x27;});
+  source.common.address=address;
+  const model=(kind,model,qty)=&gt;[{id:id+&#x27;-&#x27;+kind,model,qty}];
+  solarStoreNew(source,{name,owner,address,land,landArea,broker,caseType:&#x27;new&#x27;,applicationType:&#x27;非FIT&#x27;,businessType:sample.battery?solarHybridType:&#x27;太陽光&#x27;,
+   applicantName:&#x27;㈱エコ革&#x27;,acCapacityKw:sample.ac,solarCapacityKw:sample.dc,batteryCapacityKwh:sample.batteryKwh??&#x27;&#x27;,
+   panelModels:model(&#x27;panel&#x27;,sample.panel,sample.panels),batteryModels:sample.battery?model(&#x27;battery&#x27;,sample.battery,sample.batteries):[],
+   pcsModels:model(&#x27;pcs&#x27;,sample.pcs,sample.pcsCount)});
+  source.power.solarNew.equipmentType=equipmentType;
+  solarRestoreSharedFields(source);
+  lifecycleInsert(source);
+  lifecycleRegisterApproval(source);
+ }
+}
+function solarListNumber(value,unit,minDigits=0){
+ if(value==null||value===&#x27;&#x27;)return &#x27;—&#x27;;
+ const num=Number(value);
+ return (Number.isFinite(num)?num.toLocaleString(&#x27;ja-JP&#x27;,{minimumFractionDigits:minDigits,maximumFractionDigits:20}):lifecycleEsc(value))+(unit?&#x27; &#x27;+unit:&#x27;&#x27;);
+}
+function solarNewListBody(s){
+ const v=solarSaved(s,&#x27;new&#x27;);
+ const hybrid=v.businessType?v.businessType===solarHybridType:(v.equipmentType||&#x27;&#x27;).includes(&#x27;蓄電併設&#x27;);
+ const voltage=/^(特高|高圧|低圧)太陽光/.exec(v.equipmentType||&#x27;&#x27;)?.[0];
+ const business=voltage?voltage+(hybrid?&#x27;・蓄電池併設&#x27;:&#x27;&#x27;):(v.businessType||v.equipmentType||&#x27;未登録&#x27;);
+ const groups=[{label:&#x27;太陽光パネル&#x27;,models:v.panelModels,quantity:&#x27;枚&#x27;,capacity:v.solarCapacityKw,unit:&#x27;kW&#x27;}];
+ if(hybrid)groups.push({label:&#x27;蓄電池&#x27;,models:v.batteryModels,quantity:&#x27;台&#x27;,capacity:v.batteryCapacityKwh,unit:&#x27;kWh&#x27;});
+ const size=groups.reduce((n,g)=&gt;n+Math.max(1,g.models?.length||0),0);
+ const cell=(content,css=&#x27;&#x27;)=&gt;&#x27;&lt;td rowspan=&quot;&#x27;+size+&#x27;&quot;&#x27;+(css?&#x27; class=&quot;&#x27;+css+&#x27;&quot;&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+content+&#x27;&lt;/td&gt;&#x27;;
+ const textCell=value=&gt;cell(lifecycleEsc(value??&#x27;&#x27;));
+ const pcs=v.pcsModels||[];
+ const prefix=cell(lifecycleEsc(approvalNumber(s)),&#x27;pw-pin-id&#x27;)+cell(solarOpenButton(s,&#x27;編集&#x27;,&#x27;new&#x27;)+
+  solarOpenButton(s,s.power?.solarExisting?&#x27;既設情報を編集&#x27;:&#x27;既設情報を追記&#x27;,&#x27;existing&#x27;))+
+  [solarCell(v,solarNewColumns.caseType),v.applicationType,business,v.name,v.owner,v.address,v.land,v.landArea,v.applicantName].map(textCell).join(&#x27;&#x27;)+
+  cell(solarListNumber(v.acCapacityKw,&#x27;kW&#x27;),&#x27;solar-number&#x27;);
+ const pcsCell=key=&gt;cell(pcs.map(row=&gt;&#x27;&lt;div class=&quot;solar-pcs-line&quot;&gt;&#x27;+(key===&#x27;model&#x27;?lifecycleEsc(row.model):solarListNumber(row.qty,&#x27;台&#x27;))+&#x27;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)||&#x27;—&#x27;);
+ const suffix=pcsCell(&#x27;model&#x27;)+pcsCell(&#x27;qty&#x27;)+textCell(v.broker);
+ const rows=groups.map((group,index)=&gt;{
+  const models=group.models?.length?group.models:[{}];
+  return models.map((model,i)=&gt;{
+   const first=index===0&amp;&amp;i===0;
+   const typeCells=i===0?&#x27;&lt;td rowspan=&quot;&#x27;+models.length+&#x27;&quot; class=&quot;solar-device&quot;&gt;&lt;span&gt;&#x27;+group.label+&#x27;&lt;/span&gt;&lt;/td&gt;&#x27;+
+    &#x27;&lt;td rowspan=&quot;&#x27;+models.length+&#x27;&quot; class=&quot;solar-number&quot;&gt;&#x27;+solarListNumber(group.capacity,group.unit,index===1?2:0)+&#x27;&lt;/td&gt;&#x27;:&#x27;&#x27;;
+   return &#x27;&lt;tr class=&quot;&#x27;+(index?&#x27;solar-battery-line&#x27;:&#x27;solar-panel-line&#x27;)+&#x27;&quot;&gt;&#x27;+(first?prefix:&#x27;&#x27;)+typeCells+&#x27;&lt;td&gt;&#x27;+lifecycleEsc(model.model||&#x27;—&#x27;)+&#x27;&lt;/td&gt;&#x27;+
+    &#x27;&lt;td class=&quot;solar-number&quot;&gt;&#x27;+solarListNumber(model.qty,group.quantity)+&#x27;&lt;/td&gt;&#x27;+(first?suffix:&#x27;&#x27;)+&#x27;&lt;/tr&gt;&#x27;;
+  }).join(&#x27;&#x27;);
+ }).join(&#x27;&#x27;);
+ return &#x27;&lt;tbody data-solar-row=&quot;&#x27;+lifecycleEsc(s.internalId)+&#x27;&quot;&gt;&#x27;+rows+&#x27;&lt;/tbody&gt;&#x27;;
+}
+function solarNewList(cases){
+ const groups=[
+  [&#x27;起案・基本情報&#x27;,[&#x27;起案区分&#x27;,&#x27;申請区分&#x27;,&#x27;事業種別&#x27;,&#x27;案件名称&#x27;,&#x27;担当者&#x27;]],
+  [&#x27;所在地・土地情報&#x27;,[&#x27;案件住所&#x27;,&#x27;地目&#x27;,&#x27;地積&#x27;]],
+  [&#x27;申請・設備情報&#x27;,[&#x27;申請名義&#x27;,&#x27;AC発電出力&#x27;,&#x27;設備区分&#x27;,&#x27;DC出力・容量&#x27;,&#x27;型式&#x27;,&#x27;数量&#x27;,&#x27;PCS型式&#x27;,&#x27;PCS台数&#x27;]],
+  [&#x27;関係者&#x27;,[&#x27;仲介・紹介者&#x27;]]
+ ];
+ const headers=groups.map(([title,columns])=&gt;&#x27;&lt;th scope=&quot;colgroup&quot; colspan=&quot;&#x27;+columns.length+&#x27;&quot;&gt;&#x27;+title+&#x27;&lt;/th&gt;&#x27;).join(&#x27;&#x27;);
+ const columns=groups.flatMap(([,columns])=&gt;columns).map(label=&gt;&#x27;&lt;th scope=&quot;col&quot;&gt;&#x27;+label+&#x27;&lt;/th&gt;&#x27;).join(&#x27;&#x27;);
+ return &#x27;&lt;div class=&quot;pw-table-scroll&quot;&gt;&lt;table class=&quot;pw-bulk-table solar-new-list&quot; aria-label=&quot;新設案件の設備一覧&quot;&gt;&lt;thead&gt;&lt;tr&gt;&#x27;+
+  &#x27;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot; class=&quot;pw-pin-id&quot;&gt;案件番号&lt;/th&gt;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot;&gt;操作&lt;/th&gt;&#x27;+headers+&#x27;&lt;/tr&gt;&lt;tr&gt;&#x27;+columns+&#x27;&lt;/tr&gt;&lt;/thead&gt;&#x27;+
+  cases.map(solarNewListBody).join(&#x27;&#x27;)+&#x27;&lt;/table&gt;&#x27;+(cases.length?&#x27;&#x27;:&#x27;&lt;p&gt;登録済みの新設情報はありません。&lt;/p&gt;&#x27;)+&#x27;&lt;/div&gt;&#x27;;
+}
 function solarBulkHTML(){
  if(powerIsSolarStageInput())return powerBulkHTML();
- const existing=solarSection===&#x27;existing&#x27;,fields=solarFields[solarSection];
- const cases=solarSources().filter(s=&gt;existing?s.power?.solarExisting:solarHasNewInputs(s));
- return &#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&#x27;+solarInputSelector()+&#x27;&lt;/div&gt;&#x27;+
+ const toolbar=&#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&#x27;+solarInputSelector()+&#x27;&lt;/div&gt;&#x27;;
+ const sources=solarSources();
+ if(solarSection===&#x27;new&#x27;)return toolbar+solarNewList(sources.filter(solarHasNewInputs));
+ const fields=solarFields.existing,cases=sources.filter(s=&gt;s.power?.solarExisting);
+ return toolbar+
   &#x27;&lt;div class=&quot;pw-table-scroll&quot;&gt;&lt;table class=&quot;pw-bulk-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th class=&quot;pw-pin-id&quot;&gt;案件番号&lt;/th&gt;&lt;th&gt;操作&lt;/th&gt;&#x27;+
   fields.map(([,label])=&gt;&#x27;&lt;th&gt;&#x27;+label.replace(&#x27;\n&#x27;,&#x27;&lt;br&gt;&#x27;)+&#x27;&lt;/th&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+
   cases.map(s=&gt;{
    const saved=solarSaved(s,solarSection);
    return &#x27;&lt;tr data-solar-row=&quot;&#x27;+lifecycleEsc(s.internalId)+&#x27;&quot;&gt;&lt;td class=&quot;pw-pin-id&quot;&gt;&#x27;+lifecycleEsc(approvalNumber(s))+
-    &#x27;&lt;/td&gt;&lt;td&gt;&#x27;+solarOpenButton(s,&#x27;編集&#x27;,solarSection)+(!existing?solarOpenButton(s,s.power?.solarExisting?&#x27;既設情報を編集&#x27;:&#x27;既設情報を追記&#x27;,&#x27;existing&#x27;):&#x27;&#x27;)+
+    &#x27;&lt;/td&gt;&lt;td&gt;&#x27;+solarOpenButton(s,&#x27;編集&#x27;,&#x27;existing&#x27;)+
     &#x27;&lt;/td&gt;&#x27;+fields.map(field=&gt;&#x27;&lt;td&gt;&#x27;+lifecycleEsc(solarCell(saved,field)??&#x27;&#x27;)+&#x27;&lt;/td&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tr&gt;&#x27;;
-  }).join(&#x27;&#x27;)+&#x27;&lt;/tbody&gt;&lt;/table&gt;&#x27;+(cases.length?&#x27;&#x27;:&#x27;&lt;p&gt;登録済みの&#x27;+(existing?&#x27;既設情報&#x27;:&#x27;新設情報&#x27;)+&#x27;はありません。&lt;/p&gt;&#x27;)+&#x27;&lt;/div&gt;&#x27;;
+  }).join(&#x27;&#x27;)+&#x27;&lt;/tbody&gt;&lt;/table&gt;&#x27;+(cases.length?&#x27;&#x27;:&#x27;&lt;p&gt;登録済みの既設情報はありません。&lt;/p&gt;&#x27;)+&#x27;&lt;/div&gt;&#x27;;
 }
 const solarOtherBulk=pinNonBatteryBulk;
 pinNonBatteryBulk=function(){return powerUI.business===&#x27;solar&#x27;?solarBulkHTML():solarOtherBulk();};
@@ -5962,6 +6045,16 @@ lifecycleDialog.addEventListener(&#x27;submit&#x27;,()=&gt;{
 });
 
 lifecycleStyle.textContent+=`
+#ecokaku-departments-ui .solar-new-list{table-layout:auto}
+#ecokaku-departments-ui .solar-new-list :is(th,td){width:auto;min-width:70px;max-width:300px;vertical-align:middle}
+#ecokaku-departments-ui .solar-new-list thead tr:first-child th{height:32px;padding:4px 10px;white-space:nowrap}
+#ecokaku-departments-ui .solar-new-list thead tr:nth-child(2) th{top:32px;white-space:nowrap}
+#ecokaku-departments-ui .solar-new-list tbody+tbody tr:first-child td{border-top:1px solid #9fb7cb}
+#ecokaku-departments-ui .solar-new-list .solar-number{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+#ecokaku-departments-ui .solar-new-list .solar-device{white-space:nowrap;font-weight:600;color:#196442;background:#eff8f2}
+#ecokaku-departments-ui .solar-new-list .solar-battery-line .solar-device{color:#823b62;background:#fff0f5}
+#ecokaku-departments-ui .solar-new-list .solar-pcs-line{white-space:nowrap;line-height:1.65}
+
 .lc-dialog:has(#solar-duplicates,#solar-search-results){
  --solar-dialog-room:calc(min(var(--lc-visible-height,100dvh),100dvh - var(--lc-visible-top,0px)) - 32px);
  max-height:var(--solar-dialog-room)
@@ -5969,6 +6062,7 @@ lifecycleStyle.textContent+=`
 .lc-dialog:has(#solar-duplicates,#solar-search-results) form{max-height:calc(var(--solar-dialog-room) - 2px)}
 `;
 
+solarLoadIntakeSamples();
 render();showPage(&#x27;home&#x27;);settingsRefreshIcons();
 })();
 &lt;/script&gt;

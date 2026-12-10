@@ -90,9 +90,34 @@ def run():
         initial_count = len(cases())
         bulk()
         assert groups.locator('option').all_text_contents()[:2] == ['基本情報・設備（新設）', '基本情報・設備（既設）']
-        assert workspace.locator('th').all_text_contents()[2:] == [
+        assert workspace.locator('thead tr').last.locator('th').all_text_contents() == [
             '起案区分', '申請区分', '事業種別', '案件名称', '担当者', '案件住所', '地目', '地積', '申請名義',
-            'AC発電出力', 'DC太陽光容量', '蓄電型式', '台数', 'PCS型式', '台数', '仲介・紹介者']
+            'AC発電出力', '設備区分', 'DC出力・容量', '型式', '数量', 'PCS型式', 'PCS台数', '仲介・紹介者']
+        samples = workspace.locator('.solar-new-list tbody[data-solar-row]')
+        expect(samples).to_have_count(4)
+        for i, (name, dc, qty) in enumerate([
+            ('須賀川', '25,200 kW', '43,449 枚'), ('旭市', '1,762.62 kW', '3,039 枚'),
+            ('坂東市', '110.2 kW', '190 枚'), ('鹿沼市', '385.92 kW', '640 枚')
+        ]):
+            sample = samples.nth(i)
+            expect(sample).to_contain_text(name)
+            expect(sample).to_contain_text(dc)
+            expect(sample).to_contain_text(qty)
+            expect(sample.locator('tr')).to_have_count(2 if i == 3 else 1)
+        hybrid = samples.nth(3)
+        expect(hybrid.locator('.solar-battery-line')).to_contain_text('396.80 kWh')
+        expect(hybrid.locator('.solar-battery-line')).to_contain_text('SigenStack BAT12.0')
+        expect(hybrid.locator('.solar-battery-line')).to_contain_text('32 台')
+        expect(hybrid.locator('.pw-pin-id')).to_have_count(1)
+        expect(hybrid.get_by_role('button', name='編集', exact=True)).to_have_count(1)
+        hybrid.get_by_role('button', name='編集', exact=True).click()
+        expect(field('batteryCapacityKwh')).to_have_value('396.8')
+        field('batteryCapacityKwh').fill('397.55')
+        submit()
+        page.reload(wait_until='networkidle')
+        bulk()
+        expect(samples).to_have_count(4)
+        expect(hybrid.locator('.solar-battery-line')).to_contain_text('397.55 kWh')
         new_case_button = frame.locator('#power-demo-main').get_by_role('button', name='＋新規案件起案', exact=True)
         expect(new_case_button).to_have_count(1)
         expect(frame.locator('#power-demo-main .s-title [data-lc-new=power]')).to_be_visible()
