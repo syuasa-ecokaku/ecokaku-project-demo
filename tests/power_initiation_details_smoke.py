@@ -67,15 +67,15 @@ def run():
   # Invalid decimal capacities and paired rows are blocked without consuming a number.
   start('架空複数設備確認001','battery','epc');lc('applicantName').fill('架空申請名義株式会社');lc('acCapacityKw').fill('0');submit();assert '0より大きい' in lc('error').inner_text();lc('acCapacityKw').fill('-2');submit();assert '0より大きい' in lc('error').inner_text();lc('acCapacityKw').fill('19.75');lc('batteryCapacityKwh').fill('100.125');model(d,'batteryModels',0,'架空BAT-A','');submit();assert '両方' in lc('error').inner_text();row(d,'batteryModels').locator('[data-pin-model=qty]').fill('1.5');submit();assert '正の整数' in lc('error').inner_text();row(d,'batteryModels').locator('[data-pin-model=qty]').fill('2');d.locator('[data-pin-row-add=batteryModels]').click();model(d,'batteryModels',1,'架空BAT-B','3');d.locator('[data-pin-row-add=batteryModels]').click();assert d.locator('[data-pin-models=batteryModels] [data-pin-row]').count()==3;d.locator('[data-pin-row-add=pcsModels]').click();model(d,'pcsModels',0,'架空PCS-A','1');model(d,'pcsModels',1,'架空PCS-B','4');d.locator('[data-pin-row-add=pcsModels]').click();row(d,'pcsModels',2).locator('[data-pin-row-remove]').click();lc('landDesignation').select_option('other');lc('landDesignationOther').fill('地目デモ分類');lc('landClassification').select_option('other');lc('landClassificationOther').fill('地類デモ分類');lc('files').set_input_files({'name':'架空設備資料.txt','mimeType':'text/plain','buffer':b'demo'});p.screenshot(path=str(OUT/'initiation-desktop.png'))
   # Keep both independent DC form values across switches and do not register hidden capacity.
-  lc('business').select_option('solar');expect(lc('solarCapacityKw')).to_be_visible();expect(lc('batteryCapacityKwh')).to_be_hidden();lc('solarCapacityKw').fill('31.625');lc('business').select_option('datacenter');expect(lc('solarCapacityKw')).to_be_hidden();expect(lc('batteryCapacityKwh')).to_be_hidden();lc('business').select_option('battery');assert lc('batteryCapacityKwh').input_value()=='100.125';assert lc('applicantName').input_value()=='架空申請名義株式会社';lc('business').select_option('solar');assert lc('solarCapacityKw').input_value()=='31.625';assert row(d,'batteryModels',1).locator('[data-pin-model=model]').input_value()=='架空BAT-B';submit();s=case('架空複数設備確認001');v=s['power']['intake'];assert 'batteryCapacityKwh' not in v and v['solarCapacityKw']==31.625;assert v['acCapacityKw']==19.75 and v['applicantName']!=s['mainOwner'] and v['applicantName']!=s['customer'];assert v['landDesignationOther']=='地目デモ分類' and v['landClassificationOther']=='地類デモ分類';assert s['relatedFiles']==['架空設備資料.txt'];assert [(r['model'],r['qty']) for r in v['batteryModels']]==[('架空BAT-A',2),('架空BAT-B',3)];assert len(v['pcsModels'])==2 and all(r['id'] for r in v['pcsModels']);assert s['baseNumber']=='G-00015'
+  lc('business').select_option('solar');expect(lc('solarCapacityKw')).to_be_visible();expect(lc('batteryCapacityKwh')).to_be_hidden();lc('solarCapacityKw').fill('31.625');lc('business').select_option('datacenter');expect(lc('solarCapacityKw')).to_be_hidden();expect(lc('batteryCapacityKwh')).to_be_hidden();lc('business').select_option('battery');assert lc('batteryCapacityKwh').input_value()=='100.125';assert lc('applicantName').input_value()=='架空申請名義株式会社';lc('business').select_option('solar');lc('solar-businessType').select_option('太陽光（蓄電併設）');expect(lc('batteryCapacityKwh')).to_be_visible();assert lc('solarCapacityKw').input_value()=='31.625';assert row(d,'batteryModels',1).locator('[data-pin-model=model]').input_value()=='架空BAT-B';submit();s=case('架空複数設備確認001');v=s['power']['intake'];assert v['batteryCapacityKwh']==100.125 and v['solarCapacityKw']==31.625;assert v['acCapacityKw']==19.75 and v['applicantName']!=s['mainOwner'] and v['applicantName']!=s['customer'];assert v['landDesignationOther']=='地目デモ分類' and v['landClassificationOther']=='地類デモ分類';assert s['relatedFiles']==['架空設備資料.txt'];assert [(r['model'],r['qty']) for r in v['batteryModels']]==[('架空BAT-A',2),('架空BAT-B',3)];assert len(v['pcsModels'])==2 and all(r['id'] for r in v['pcsModels']);assert s['baseNumber']=='G-00015'
   done('positive decimal AC/DC, model/count pairing and positive integer validation work; multiple independent arrays, blank-row exclusion, land Other values and filename-only attachments persist')
-  done('business switching restores hidden values without conversion or erasure; solar kW alone is registered while battery kWh is excluded')
+  done('business switching restores hidden values without conversion or erasure; hybrid solar kW and battery kWh are saved independently')
   # The workbook editor and unchanged solar detail read and save shared equipment.
   def solar_edit():
    bulk('solar');m.locator('[data-solar-row="'+s['internalId']+'"] [data-solar-mode=new]').click()
   solar_edit()
   expect(lc('solar-solarCapacityKw')).to_have_value('31.625')
-  assert not lc('solar-batteryCapacityKwh').count()
+  expect(lc('solar-batteryCapacityKwh')).to_have_value('100.125')
   lc('solar-applicantName').fill('修正した架空申請名義')
   lc('solar-acCapacityKw').fill('0')
   submit()
@@ -137,6 +137,18 @@ def run():
   expect(cell(s,'applicantName')).to_have_value('修正した架空申請名義')
   expect(m).to_contain_text('保存する新型式')
   done('storage failure atomically rolls back catalogue/number/metadata, retains the form for retry, and all saved values/IDs/other departments restore exactly on reload')
+  # An incomplete battery row must not block a plain solar application.
+  start('架空単独太陽光切替確認','solar','new')
+  lc('solar-businessType').select_option('太陽光（蓄電併設）')
+  lc('batteryCapacityKwh').fill('-10')
+  model(d,'batteryModels',0,'保存対象外','')
+  submit()
+  expect(lc('error')).to_contain_text('0より大きい')
+  lc('solar-businessType').select_option('太陽光')
+  expect(lc('batteryCapacityKwh')).to_be_hidden()
+  submit()
+  plain=case('架空単独太陽光切替確認')['power']['intake']
+  assert 'batteryCapacityKwh' not in plain and plain['batteryModels']==[]
   # Responsive form, infinite numeric input and deleting the final row.
   p.set_viewport_size({'width':390,'height':844});start('架空狭幅確認000');lc('acCapacityKw').fill('1e309');submit();assert '数値' in lc('error').inner_text();lc('acCapacityKw').fill('0.125');row(d,'batteryModels').locator('[data-pin-row-remove]').click();assert d.locator('[data-pin-models=batteryModels] [data-pin-row]').count()==1;assert row(d,'batteryModels').locator('[data-pin-model=model]').input_value()=='';lc('landDesignation').select_option('other');lc('landDesignationOther').fill('狭幅デモ');lc('submit').scroll_into_view_if_needed();expect(lc('submit')).to_be_visible();p.screenshot(path=str(OUT/'initiation-mobile.png'));box=d.bounding_box();assert box['width']<=390 and box['height']<=844;assert d.locator('.lc-grid').first.evaluate('(el)=>getComputedStyle(el).gridTemplateColumns').count(' ')==0;close();assert errors==[],errors;assert writes==[],writes;b.close()
   done('responsive single-column scrollable form keeps actions reachable; nonfinite numbers are rejected and deleting the final equipment row restores one empty row; no JS errors/external writes')

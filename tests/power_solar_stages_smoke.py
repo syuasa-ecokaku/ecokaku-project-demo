@@ -92,10 +92,29 @@ def run():
         assert application.locator('option').all_text_contents() == ['選択してください', 'FIT', 'FIP', '非FIT']
         assert business.locator('option').all_text_contents() == ['太陽光', '太陽光（蓄電併設）']
         expect(application).to_have_value('')
+        capacity = dialog.get_by_label('DC蓄電容量（kWh）', exact=True)
+        batteries = dialog.locator('[data-pin-models=batteryModels]')
+        expect(capacity).to_be_hidden()
+        expect(batteries).to_be_hidden()
         application.select_option('FIP')
         business.select_option('太陽光（蓄電併設）')
         dialog.get_by_label('AC容量（kW）', exact=True).fill('49.5')
         dialog.get_by_label('DC太陽光合計出力（kW）', exact=True).fill('72.8')
+        capacity.fill('125.75')
+        batteries.get_by_label('型式', exact=True).fill('BAT-A')
+        dialog.locator('#lc-submit').click()
+        expect(dialog.locator('#lc-error')).to_contain_text('型式と台数を両方')
+        batteries.get_by_label('台数（台）', exact=True).fill('2')
+        batteries.get_by_role('button', name='行を追加').click()
+        second_battery = batteries.locator('[data-pin-row]').last
+        second_battery.get_by_label('型式', exact=True).fill('BAT-B')
+        second_battery.get_by_label('台数（台）', exact=True).fill('3')
+        business.select_option('太陽光')
+        expect(capacity).to_be_hidden()
+        expect(batteries).to_be_hidden()
+        business.select_option('太陽光（蓄電併設）')
+        expect(capacity).to_have_value('125.75')
+        expect(second_battery.get_by_label('型式', exact=True)).to_have_value('BAT-B')
         panels = dialog.locator('[data-pin-models=panelModels]')
         expect(panels.get_by_role('heading', name='太陽光パネル型式／枚数（枚）')).to_be_visible()
         panels.get_by_role('button', name='行を追加').click()
@@ -127,7 +146,8 @@ def run():
         assert all(type(row['qty']) is int for row in metadata['panelModels'])
         intake = new_case['power']['intake']
         assert intake['solarCapacityKw'] == 72.8 and intake['acCapacityKw'] == 49.5
-        assert 'batteryCapacityKwh' not in intake and intake['batteryModels'] == []
+        assert intake['batteryCapacityKwh'] == 125.75
+        assert [(r['model'], r['qty']) for r in intake['batteryModels']] == [('BAT-A', 2), ('BAT-B', 3)]
         assert intake['pcsModels'][0]['qty'] == 2
 
         existing_id = 'P-00001'  # Intentionally the same ID as a battery case.
@@ -188,6 +208,9 @@ def run():
         workspace.locator(f'[data-solar-row="{new_case["internalId"]}"] [data-solar-mode=new]').click()
         expect(application).to_have_value('FIP')
         expect(business).to_have_value('太陽光（蓄電併設）')
+        expect(capacity).to_have_value('125.75')
+        expect(batteries.locator('[data-pin-row]')).to_have_count(2)
+        expect(second_battery.get_by_label('台数（台）', exact=True)).to_have_value('3')
         expect(dialog.get_by_label('DC太陽光合計出力（kW）', exact=True)).to_have_value('72.8')
         expect(dialog.get_by_label('AC容量（kW）', exact=True)).to_have_value('49.5')
         for index, (model, qty) in enumerate([('PV-A400', '100'), ('PV-B410', '80')]):
