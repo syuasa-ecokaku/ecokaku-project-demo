@@ -76,10 +76,12 @@ def run():
             '基本情報・設備（新設）', '基本情報・設備（既設）', *[label for _, label in STAGES]
         ]
         groups.select_option('consultation')
-        expect(table.locator('tbody tr')).to_have_count(0)
-        expect(workspace.get_by_text('該当する案件はありません。', exact=True)).to_be_visible()
+        sample_ids = set(table.locator('tbody tr[data-power-bulk-row]').evaluate_all(
+            '(rows) => rows.map(row => row.dataset.powerBulkRow)'))
+        assert len(sample_ids) == 4
+        assert all(i.startswith('sample-solar-intake-') for i in sample_ids)
         groups.select_option('new')
-        print('PASS ① nine solar input sections in requested order; empty stages display the empty state')
+        print('PASS ① nine solar input sections in requested order; four sample projects also appear in the consultation stage')
         frame.locator('#power-demo-main .s-title [data-lc-new=power]').click()
         dialog.locator('#lc-solar-name').fill('八ヶ岳東試験設備')
         dialog.locator('#lc-solar-address').fill('架空県八ヶ岳市東1番')
@@ -179,8 +181,8 @@ def run():
             solar_fields = fields()
             assert solar_fields == battery_fields, (stage, solar_fields, battery_fields)
             rows = table.locator('tbody tr')
-            assert set(rows.evaluate_all('(rows) => rows.map(row => row.dataset.powerBulkRow)')) == {new_id, existing_id}
-            expect(table.locator('tbody tr[data-business=solar]')).to_have_count(2)
+            assert set(rows.evaluate_all('(rows) => rows.map(row => row.dataset.powerBulkRow)')) == sample_ids | {new_id, existing_id}
+            expect(table.locator('tbody tr[data-business=solar]')).to_have_count(len(sample_ids)+2)
             for case_id in (new_id, existing_id):
                 row = table.locator(f'[data-power-bulk-row="{case_id}"]')
                 expect(row.locator('td').last.get_by_role('button', name=f'{case_id}の案件詳細')).to_be_visible()

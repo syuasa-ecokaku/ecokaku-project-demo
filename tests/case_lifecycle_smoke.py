@@ -41,7 +41,7 @@ def run():
   initiate('realestate','架空起案検証01');p.screenshot(path=str(OUT/'initiation-desktop.png'));f.locator('#lc-files').set_input_files({'name':'起案根拠（デモ）.txt','mimeType':'text/plain','buffer':b'demo'});f.locator('#lc-submit').evaluate('(b)=>{b.click();b.click();}');wait();s=find('架空起案検証01');assert s['baseNumber']=='R-00005' and s['id'].startswith('case-');assert len(sources())==initial+1 and len(s['relatedFiles'])==1
   for d in ['realestate','power','sales','legal','procurement','construction','maintenance']:
    open_case(s,d);expect(shared(s,d)).to_be_visible()
-  initiate('power','架空起案検証02');f.locator('#lc-city').fill('検証市01');submit();assert '既存案件候補' in f.locator('#lc-error').inner_text();f.locator('#lc-separate').check();submit();g=find('架空起案検証02');assert g['baseNumber']=='G-00011';assert len(sources())==initial+2
+  initiate('power','架空起案検証02');f.locator('#lc-city').fill('検証市01');submit();assert '既存案件候補' in f.locator('#lc-error').inner_text();f.locator('#lc-separate').check();submit();g=find('架空起案検証02');assert g['baseNumber']=='G-00015';assert len(sources())==initial+2
   done('R/G registration only after valid commit; errors/cancel/double-click consume no numbers; one immutable case is visible in all seven departments; filename metadata is saved')
   initiate('power','架空起案検証01');candidate=f.locator('[data-lc-existing="'+s['internalId']+'"]');expect(candidate).to_be_visible();candidate.click();wait();assert len(sources())==initial+2;expect(f.locator('#power-view [data-lifecycle-case="'+s['internalId']+'"]')).to_be_visible();assert 'R-00005' in f.locator('#power-view').inner_text()
   done('duplicate candidates open the same R case from power without a second G record')
@@ -71,7 +71,7 @@ def run():
   open_case(s,'sales');f.locator('[data-lc-change="'+s['internalId']+'"]:visible').click();f.locator('#lc-after').fill('保存失敗する変更');f.locator('#lc-reason').fill('容量不足テスト');submit();assert '保存容量' in f.locator('#lc-error').inner_text();assert find(s['name'])['revision']==1 and len(find(s['name'])['changeHistory'])==3;f.locator('[data-lc-close]').first.click()
   open_case(s,'realestate');api("async()=>{const s=__lifecycle.sources().find(s=>s.baseNumber==='R-00005');__lifecycle.draft('realestate',s,'next','保存失敗の下書き');await __lifecycle.departmentSave('realestate');}");wait();assert find(s['name'])['departments']['realestate']['next']!='保存失敗の下書き';assert '保存失敗の下書き' in f.locator('#realestate-workspace [data-dept-field=next]').input_value();f.locator('#realestate-workspace [data-dept-action=cancel]').first.click()
   initiate('power','架空失敗起案03');submit();assert '保存容量' in f.locator('#lc-error').inner_text();assert len(sources())==initial+2;f.locator('[data-lc-close]').first.click();p.evaluate('()=>{Storage.prototype.setItem=window.__realSet;}')
-  initiate('power','架空成功起案03');submit();third=find('架空成功起案03');assert third['baseNumber']=='G-00012'
+  initiate('power','架空成功起案03');submit();third=find('架空成功起案03');assert third['baseNumber']=='G-00016'
   done('storage quota failures roll back data, branch/history and new-case registration; next successful registration reuses the unconsumed number')
   p.reload(wait_until='networkidle');s=find('架空正式化変更01');assert s['revision']==1 and s['formalNumber']=='P-00007' and len(s['changeHistory'])==3;assert len(sources())==initial+3;open_case(s,'procurement');expect(shared(s,'procurement')).to_contain_text('P-00007-01')
   done('reload restores common cases, exact immutable IDs, formal number, revisions, history and approval state')
