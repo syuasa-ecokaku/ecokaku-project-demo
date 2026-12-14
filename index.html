@@ -1930,6 +1930,59 @@ html&gt;body{padding:0}&lt;/style&gt;
 #power-demo-main #power-bulk-scroll .pw-bulk-na input.is-dirty{outline:2px solid #d8a936}
 #power-demo-main #power-bulk-scroll textarea.pw-edit{box-sizing:border-box;width:100%;min-height:58px;padding:5px 8px;border:1px solid #aac9df;border-radius:4px;font:inherit;resize:vertical}
 #power-demo-main #power-bulk-scroll .pw-equipment-cell{display:block;width:100%;overflow:hidden;text-overflow:ellipsis}
+/* Solar only. Keep the two case columns pinned and anchor the expanded
+   controls to the viewport of the existing horizontally scrolling sheet. */
+#power-demo-main .sb-jump{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+#power-demo-main .sb-jump .s-btn,.sb-table [data-sb-toggle]{font-size:13px;padding:6px 10px;white-space:nowrap}
+#power-demo-main .sb-jump small{font-size:12px;color:#466785}
+#power-demo-main #power-bulk-scroll:has(.sb-table){container-type:inline-size;scroll-padding-top:62px}
+#power-demo-main #power-bulk-scroll .sb-table .pw-pin-id{min-width:96px;width:96px;max-width:96px}
+#power-demo-main #power-bulk-scroll .sb-table .pw-pin-name{left:96px;min-width:186px;width:186px;max-width:186px}
+#power-demo-main #power-bulk-scroll .sb-table .sb-col{width:var(--col);min-width:var(--col);max-width:var(--col);text-align:center;padding:7px 6px}
+.sb-c0{--col:90px}.sb-c1{--col:88px}.sb-c2,.sb-c3{--col:121px}.sb-c4{--col:91px}
+#power-demo-main #power-bulk-scroll .sb-table td:is(.sb-c2,.sb-c3){text-align:right;padding-right:10px;font-variant-numeric:tabular-nums}
+#power-demo-main #power-bulk-scroll .sb-table td.sb-c3{font-weight:bold;color:#175084}
+#power-demo-main #power-bulk-scroll .sb-table td.sb-alert{color:#ad480b;background:#fff6de}
+#power-demo-main #power-bulk-scroll .sb-table tr:has([data-sb-toggle][aria-expanded=true]) td{background:#e8f3ff}
+.sb-meter{display:inline-flex;gap:2px;vertical-align:middle;margin-left:2px}
+.sb-meter i{border-radius:2px;width:5px;height:13px;background:#d2e0ee}
+.sb-meter i.filled{background:#2376c4}
+#power-demo-main #power-bulk-scroll .sb-table td.sb-wide{overflow:visible;padding:0;white-space:normal;width:auto;min-width:0;max-width:none;background:#f3f9ff;height:auto}
+#power-demo-main .sb-panel{box-sizing:border-box;position:sticky;left:0;width:calc(100cqw - 2px);border-left:3px solid #2676bd;padding:10px 12px 12px;color:#214666}
+.sb-title{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-bottom:9px;overflow-wrap:anywhere}
+.sb-title strong{font-size:15px;color:#194d7c}
+.sb-grid{background:#fff;border:1px solid #c6daed;border-radius:7px;overflow:hidden}
+.sb-line{display:grid;grid-template-columns:60px minmax(0,1fr) minmax(0,.95fr) repeat(4,minmax(0,1fr)) 91px;align-items:center;text-align:center}
+.sb-line+.sb-line{border-top:1px solid #d6e4ef}
+.sb-labels{background:#e4f0fc;color:#365777;font-size:12px;padding:7px 0}
+.sb-line .sb-item{padding:6px 4px;min-width:0;border-left:1px solid #dce6f0;text-align:left}
+.sb-item .pw-bulk-value{grid-template-columns:minmax(0,1fr)}
+#power-demo-main #power-bulk-scroll .sb-line .pw-edit{padding:3px 5px;font-size:13px;min-width:0}
+.sb-item input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+.sb-state{justify-self:center;font-size:12px;font-weight:bold;background:#edf1f6;color:#52687e;border-radius:4px;padding:4px 6px}
+.sb-state[data-state=paid]{background:#ddf5ee;color:#086151}
+.sb-state:is([data-state=pending],[data-state=attention]){color:#884505;background:#fff1d8}
+.sb-state[data-state=late]{color:#a32e26;background:#ffebe7}
+.sb-warning:not(:empty){padding:6px 10px;color:#8a400d;background:#fff4de;margin:9px 0 0;border-left:3px solid #d79837}
+#ecokaku-departments-ui .sb-dialog{width:min(470px,94vw)}
+@container (max-width:980px){
+ .sb-line{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:9px}
+ .sb-labels{display:none}
+ .sb-line strong{grid-column:1/3;grid-row:1;text-align:left}
+ .sb-line .sb-state{grid-column:3;grid-row:1;justify-self:end}
+ .sb-line .sb-item{padding:0;border:none}
+ .sb-line .sb-item::before{content:attr(data-label);display:block;font-size:12px;margin-bottom:3px}
+ .sb-line+.sb-line{border-top:3px solid #dce8f3}
+}
+@container (max-width:530px){
+ #power-demo-main #power-bulk-scroll .sb-table .pw-pin-id{min-width:75px;width:75px;max-width:75px;padding:5px}
+ #power-demo-main #power-bulk-scroll .sb-table .pw-pin-name{left:75px;min-width:105px;width:105px;max-width:105px;padding:4px}
+ #power-demo-main .sb-panel{padding:7px}
+ .sb-line{grid-template-columns:repeat(2,minmax(0,1fr));padding:7px}
+ .sb-line strong{grid-column:1}
+ .sb-line .sb-state{grid-column:2}
+}
+
 /* Wider withdrawal reasons in the list. */
 #power-demo-main #power-bulk-scroll .pw-withdrawal-table th:nth-child(5),#power-demo-main #power-bulk-scroll .pw-withdrawal-table td:nth-child(5){min-width:340px;width:340px;max-width:340px}
 #power-demo-main #power-bulk-scroll .pw-withdrawal-table tbody tr,#power-demo-main #power-bulk-scroll .pw-withdrawal-table td{height:auto}
@@ -2625,7 +2678,7 @@ function powerRecord(p){
  // Keep application-stage inputs independent from the solar basic equipment editor.
  const saved=p.power?.solarStages;
  return {...saved,na:saved?.na||{},history:saved?.history||[],
-  values:{&#x27;7&#x27;:p.power?.values?.[&#x27;7&#x27;]||p.name,...solarStageCommonValues,...saved?.values}};
+  values:{&#x27;7&#x27;:p.power?.values?.[&#x27;7&#x27;]||p.name,...solarStageCommonValues,burdenCount:&#x27;1&#x27;,...saved?.values}};
 }
 function powerLog(d,text){d.history.unshift({at:new Date().toLocaleString(&#x27;ja-JP&#x27;),text});}
 function powerAddMonths(date,months){
@@ -2733,9 +2786,173 @@ function powerRecordOwner(p,d){
  if(powerUI.bulkStage===&#x27;basic&#x27;)return p.mainOwner??d.values.owner;
  return d.values[powerBulkSourceKey(d,&#x27;owner&#x27;)];
 }
-const powerBulkYen=[&#x27;33&#x27;,&#x27;44&#x27;,&#x27;55&#x27;,&#x27;57&#x27;];
+// Only the solar main application repeats the six invoice fields. Keep the
+// original keys (and their NA flags) for invoice 1 so old snapshots work as-is.
+const solarBillColumns=[
+ [&#x27;56&#x27;,&#x27;請求書受領日&#x27;],[&#x27;57&#x27;,&#x27;請求金額（円）&#x27;],[&#x27;burdenDue&#x27;,&#x27;支払期限日&#x27;],
+ [&#x27;burdenPlanned&#x27;,&#x27;入金予定日&#x27;],[&#x27;burdenPaidAt&#x27;,&#x27;支払日&#x27;],[&#x27;burdenProof&#x27;,&#x27;支払証送付日&#x27;]
+];
+const solarBillRounds=Array.from({length:5},(_,i)=&gt;solarBillColumns.map(([key,label])=&gt;({
+ ...powerAllFields[key],key:i?&#x27;bill&#x27;+(i+1)+&#x27;_&#x27;+key:key,
+ label:&#x27;負担金 第&#x27;+(i+1)+&#x27;回 &#x27;+label,round:i+1
+})));
+const solarBillFields=Object.fromEntries(solarBillRounds.flat().map(f=&gt;[f.key,f]));
+const solarBillUI={open:null};
+function solarBillCount(d){
+ const n=Number(d.values.burdenCount);
+ return Number.isInteger(n)&amp;&amp;n&gt;=1&amp;&amp;n&lt;=solarBillRounds.length?n:1;
+}
+function solarBillSummary(p,d){
+ const count=solarBillCount(d),states=[],warnings=[],invalid=solarStageStore.badInputs;
+ const read=k=&gt;powerApplies(d,k)?powerGetPath(d,&#x27;v:&#x27;+k):&#x27;&#x27;;
+ const valid=k=&gt;!invalid[p.id+&#x27;:&#x27;+k]&amp;&amp;Number.isSafeInteger(Number(read(k)))&amp;&amp;Number(read(k))&gt;=0;
+ let received=0,amount=0,unknown=false;
+ for(const fields of solarBillRounds.slice(0,count)){
+  const [receipt,key,due,,paid,proof]=fields.map(f=&gt;f.key);
+  const date=read(receipt),value=read(key),deadline=read(due);
+  const problem=fields.some(f=&gt;powerApplies(d,f.key)&amp;&amp;invalid[p.id+&#x27;:&#x27;+f.key]);
+  let state=[&#x27;未受領&#x27;,&#x27;waiting&#x27;];
+  if(date!==&#x27;&#x27;){
+   received++;
+   if(value===&#x27;&#x27;||!valid(key))unknown=true;
+   else amount+=Number(value);
+  }
+  if(fields.every(f=&gt;!powerApplies(d,f.key)))state=[&#x27;対象外&#x27;,&#x27;waiting&#x27;];
+  else if(problem||(date&amp;&amp;(value===&#x27;&#x27;||!valid(key)))||(!date&amp;&amp;(value!==&#x27;&#x27;||deadline||read(paid)||read(proof))))state=[&#x27;要確認&#x27;,&#x27;attention&#x27;];
+  else if(read(paid))state=[&#x27;支払済&#x27;,&#x27;paid&#x27;];
+  else if(date&amp;&amp;!powerApplies(d,paid))state=[&#x27;支払対象外&#x27;,&#x27;waiting&#x27;];
+  else if(date&amp;&amp;deadline&amp;&amp;deadline&lt;powerToday()&amp;&amp;powerApplies(d,due))state=[&#x27;期限超過&#x27;,&#x27;late&#x27;];
+  else if(date)state=[&#x27;支払待ち&#x27;,&#x27;pending&#x27;];
+  states.push({label:state[0],type:state[1],received:!!date});
+  if(date&amp;&amp;deadline&amp;&amp;deadline&lt;date)warnings.push(&#x27;第&#x27;+fields[0].round+&#x27;回の支払期限日が請求書受領日より前です。&#x27;);
+ }
+ const total=read(&#x27;55&#x27;),deposit=read(&#x27;44&#x27;);
+ const hasDeposit=!valid(&#x27;44&#x27;)&amp;&amp;powerApplies(d,&#x27;44&#x27;)||Number(deposit)&gt;0;
+ unknown=unknown||!Number.isSafeInteger(amount);
+ const yen=n=&gt;n.toLocaleString(&#x27;ja-JP&#x27;)+&#x27; 円&#x27;;
+ let left=&#x27;—&#x27;;
+ if(hasDeposit){
+  left=&#x27;要確認&#x27;;
+  warnings.push(&#x27;負担金総額は保証金控除前です。保証金の充当額を確認してください。&#x27;);
+ }else if(unknown){
+  left=&#x27;未確定&#x27;;
+ }else if(total!==&#x27;&#x27;&amp;&amp;valid(&#x27;55&#x27;)){
+  const balance=Number(total)-amount;
+  left=yen(balance);
+  if(balance&lt;0)warnings.push(&#x27;請求済金額が負担金総額を&#x27;+yen(-balance)+&#x27;上回っています。&#x27;);
+  if(balance&gt;0&amp;&amp;received===count)warnings.push(&#x27;全回受領後の差額 &#x27;+yen(balance)+&#x27; を確認してください。&#x27;);
+ }
+ if(unknown)warnings.push(&#x27;受領済みの請求金額を確認してください。&#x27;);
+ return {count,states,received,billed:unknown?&#x27;要確認&#x27;:yen(amount),left,warnings};
+}
+const solarBillHeaders=[&#x27;請求回数&#x27;,&#x27;受領済み&#x27;,&#x27;請求済金額&#x27;,&#x27;未請求残額&#x27;,&#x27;請求明細&#x27;];
+function solarBillHeader(){
+ return solarBillHeaders.map((title,i)=&gt;&#x27;&lt;th scope=&quot;col&quot; class=&quot;sb-col sb-c&#x27;+i+&#x27;&quot;&gt;&#x27;+title+&#x27;&lt;/th&gt;&#x27;).join(&#x27;&#x27;);
+}
+function solarBillCells(p,d){
+ const active=solarBillUI.open===p.id,n=solarBillCount(d);
+ const options=solarBillRounds.map((_,i)=&gt;&#x27;&lt;option value=&quot;&#x27;+(i+1)+&#x27;&quot;&#x27;+(i+1===n?&#x27; selected&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+(i+1)+&#x27;回&lt;/option&gt;&#x27;).join(&#x27;&#x27;);
+ const name=escapeText(approvalNumber(p)),id=escapeText(p.id);
+ return &#x27;&lt;td class=&quot;sb-col sb-c0&quot;&gt;&lt;select class=&quot;pw-edit&#x27;+(powerDirty(p,&#x27;v:burdenCount&#x27;)?&#x27; is-dirty&#x27;:&#x27;&#x27;)+&#x27;&quot; data-sb-count=&quot;&#x27;+id+&#x27;&quot; aria-label=&quot;&#x27;+name+&#x27; 請求回数&quot;&gt;&#x27;+options+&#x27;&lt;/select&gt;&lt;/td&gt;&#x27;+
+  &#x27;&lt;td class=&quot;sb-col sb-c1&quot;&gt;&lt;span data-sb-received&gt;&lt;/span&gt;&lt;/td&gt;&lt;td class=&quot;sb-col sb-c2&quot; data-sb-amount&gt;&lt;/td&gt;&lt;td class=&quot;sb-col sb-c3&quot; data-sb-left&gt;&lt;/td&gt;&#x27;+
+  &#x27;&lt;td class=&quot;sb-col sb-c4&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&#x27;+(active?&#x27; s-primary&#x27;:&#x27;&#x27;)+&#x27;&quot; data-sb-toggle=&quot;&#x27;+id+&#x27;&quot; aria-label=&quot;&#x27;+name+&#x27; 請求明細&quot; aria-expanded=&quot;&#x27;+active+&#x27;&quot;&gt;&#x27;+(active?&#x27;閉じる ▴&#x27;:&#x27;明細 ▾&#x27;)+&#x27;&lt;/button&gt;&lt;/td&gt;&#x27;;
+}
+function solarBillDetail(p,d,span){
+ if(solarBillUI.open!==p.id)return &#x27;&#x27;;
+ const count=solarBillCount(d),name=escapeText(approvalNumber(p))+&#x27;　&#x27;+escapeText(d.values[&#x27;7&#x27;]||p.name);
+ const header=&#x27;&lt;div class=&quot;sb-line sb-labels&quot;&gt;&lt;span&gt;回&lt;/span&gt;&#x27;+solarBillColumns.map(([,label])=&gt;&#x27;&lt;span&gt;&#x27;+label+&#x27;&lt;/span&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;span&gt;状態&lt;/span&gt;&lt;/div&gt;&#x27;;
+ const rows=solarBillRounds.slice(0,count).map((fields,i)=&gt;
+  &#x27;&lt;div class=&quot;sb-line&quot; role=&quot;group&quot; aria-label=&quot;第&#x27;+(i+1)+&#x27;回&quot; data-sb-round=&quot;&#x27;+(i+1)+&#x27;&quot;&gt;&lt;strong&gt;第&#x27;+(i+1)+&#x27;回&lt;/strong&gt;&#x27;+
+  fields.map((f,j)=&gt;&#x27;&lt;div class=&quot;sb-item&quot; data-label=&quot;&#x27;+solarBillColumns[j][1]+&#x27;&quot;&gt;&#x27;+powerBulkCell(p,d,f.key,f)+&#x27;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)+
+  &#x27;&lt;span class=&quot;sb-state&quot;&gt;&lt;/span&gt;&lt;/div&gt;&#x27;).join(&#x27;&#x27;);
+ return &#x27;&lt;tr data-sb-detail=&quot;&#x27;+escapeText(p.id)+&#x27;&quot;&gt;&lt;td colspan=&quot;&#x27;+span+&#x27;&quot; class=&quot;sb-wide&quot;&gt;&lt;section class=&quot;sb-panel&quot; aria-label=&quot;負担金の請求明細&quot;&gt;&#x27;+
+  &#x27;&lt;div class=&quot;sb-title&quot;&gt;&lt;strong&gt;負担金の請求明細&lt;/strong&gt;&lt;span&gt;&#x27;+name+&#x27;　全&#x27;+count+&#x27;回&lt;/span&gt;&lt;/div&gt;&#x27;+
+  &#x27;&lt;div class=&quot;sb-grid&quot;&gt;&#x27;+header+rows+&#x27;&lt;/div&gt;&lt;div class=&quot;sb-warning&quot; role=&quot;status&quot;&gt;&lt;/div&gt;&lt;/section&gt;&lt;/td&gt;&lt;/tr&gt;&#x27;;
+}
+function solarBillRefresh(row,p,d){
+ const s=solarBillSummary(p,d),note=s.warnings.join(&#x27; &#x27;);
+ row.querySelector(&#x27;[data-sb-received]&#x27;).innerHTML=s.received+&#x27; / &#x27;+s.count+&#x27; &lt;span class=&quot;sb-meter&quot; aria-hidden=&quot;true&quot;&gt;&#x27;+s.states.map(state=&gt;&#x27;&lt;i class=&quot;&#x27;+(state.received?&#x27;filled&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&lt;/i&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/span&gt;&#x27;;
+ row.querySelector(&#x27;[data-sb-amount]&#x27;).textContent=s.billed;
+ const left=row.querySelector(&#x27;[data-sb-left]&#x27;);
+ left.textContent=s.left;left.title=note||&#x27;受領済みの請求金額を負担金総額から差し引いた金額です。&#x27;;
+ left.classList.toggle(&#x27;sb-alert&#x27;,!!note);
+ const panel=row.nextElementSibling;
+ if(!panel?.hasAttribute(&#x27;data-sb-detail&#x27;))return;
+ panel.querySelectorAll(&#x27;.sb-state&#x27;).forEach((el,i)=&gt;{
+  el.textContent=s.states[i].label;el.dataset.state=s.states[i].type;
+ });
+ panel.querySelector(&#x27;.sb-warning&#x27;).textContent=note;
+}
+function solarBillShow(p,focus){
+ solarBillUI.open=p?.id??null;
+ const table=q(&#x27;#power-bulk-scroll&#x27;),top=table.scrollTop,left=table.scrollLeft;
+ renderPower();
+ const updated=q(&#x27;#power-bulk-scroll&#x27;);
+ updated.scrollTop=top;updated.scrollLeft=left;
+ const control=Array.from(updated.querySelectorAll(&#x27;[&#x27;+focus+&#x27;]&#x27;)).find(el=&gt;el.getAttribute(focus)===(p?.id??solarBillUI.last));
+ if(!control)return;
+ control.focus({preventScroll:true});
+ if(p){
+  const row=control.closest(&#x27;tr&#x27;),panel=row.nextElementSibling;
+  const start=updated.getBoundingClientRect().top+updated.querySelector(&#x27;thead&#x27;).offsetHeight;
+  const end=updated.getBoundingClientRect().top+updated.clientHeight;
+  const move=row.getBoundingClientRect().top-start;
+  if(move&lt;0||panel.getBoundingClientRect().bottom&gt;end)updated.scrollTop+=move;
+ }
+}
+// A native confirm() is suppressed inside the sandboxed demo iframe.
+function solarBillChange(el){
+ const p=solarStageSources().find(project=&gt;project.id===el.dataset.sbCount);
+ if(!p)return;
+ const d=powerWorking(p),n=Number(el.value),before=solarBillCount(d);
+ el.value=String(before);
+ if(!Number.isInteger(n)||n&lt;1||n&gt;solarBillRounds.length||n===before||lifecycleState.busy)return;
+ const removed=solarBillRounds.slice(n,before);
+ const affected=removed.filter(fields=&gt;fields.some(({key})=&gt;powerGetPath(d,&#x27;v:&#x27;+key)!==&#x27;&#x27;||d.na[key]||solarStageStore.badInputs[p.id+&#x27;:&#x27;+key]));
+ const apply=()=&gt;{
+  for(const {key} of removed.flat()){
+   powerSetDraft(p,&#x27;v:&#x27;+key,&#x27;&#x27;);
+   powerSetDraft(p,&#x27;na:&#x27;+key,false);
+   delete solarStageStore.badInputs[p.id+&#x27;:&#x27;+key];
+  }
+  powerSetDraft(p,&#x27;v:burdenCount&#x27;,String(n));
+  solarBillShow(p,&#x27;data-sb-count&#x27;);
+ };
+ if(!affected.length){apply();return;}
+ const dialog=document.createElement(&#x27;dialog&#x27;);
+ dialog.className=&#x27;lc-dialog sb-dialog&#x27;;dialog.setAttribute(&#x27;aria-labelledby&#x27;,&#x27;sb-confirm-title&#x27;);
+ dialog.innerHTML=&#x27;&lt;div class=&quot;lc-header&quot;&gt;&lt;h2 id=&quot;sb-confirm-title&quot;&gt;請求回数を&#x27;+n+&#x27;回に減らしますか？&lt;/h2&gt;&lt;/div&gt;&#x27;+
+  &#x27;&lt;div class=&quot;lc-body&quot;&gt;&#x27;+escapeText(approvalNumber(p))+&#x27; の&#x27;+affected.map(fields=&gt;&#x27;第&#x27;+fields[0].round+&#x27;回&#x27;).join(&#x27;・&#x27;)+&#x27;の入力内容を削除します。保存前は「未保存の変更を取り消す」で保存済みの内容に戻せます。&lt;/div&gt;&#x27;+
+  &#x27;&lt;div class=&quot;lc-footer&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; value=&quot;cancel&quot; autofocus&gt;キャンセル&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; value=&quot;remove&quot;&gt;明細を削除して変更&lt;/button&gt;&lt;/div&gt;&#x27;;
+ for(const button of dialog.querySelectorAll(&#x27;button&#x27;)){
+  button.addEventListener(&#x27;click&#x27;,()=&gt;dialog.close(button.value));
+ }
+ root.appendChild(dialog);
+ dialog.addEventListener(&#x27;close&#x27;,()=&gt;{
+  dialog.remove();
+  if(dialog.returnValue===&#x27;remove&#x27;&amp;&amp;el.isConnected)apply();
+  else el.focus({preventScroll:true});
+ },{once:true});
+ dialog.showModal();
+}
+function solarBillClick(b){
+ if(b.hasAttribute(&#x27;data-sb-jump&#x27;)){
+  const sc=q(&#x27;#power-bulk-scroll&#x27;);
+  sc.scrollLeft=b.dataset.sbJump===&#x27;end&#x27;?sc.scrollWidth:0;
+  sc.focus({preventScroll:true});return true;
+ }
+ if(!b.hasAttribute(&#x27;data-sb-toggle&#x27;))return false;
+ const p=solarStageSources().find(project=&gt;project.id===b.dataset.sbToggle);
+ if(p&amp;&amp;!lifecycleState.busy){
+  solarBillUI.last=p.id;
+  solarBillShow(solarBillUI.open===p.id?null:p,&#x27;data-sb-toggle&#x27;);
+ }
+ return true;
+}
+
+const powerBulkYen=[&#x27;33&#x27;,&#x27;44&#x27;,&#x27;55&#x27;,&#x27;57&#x27;,...solarBillRounds.slice(1).map(fields=&gt;fields[1].key)];
 function powerBulkField(key){
- const f=powerAllFields[key],base=powerStageCommonFields[key]?.key||key;
+ const f=powerAllFields[key]||solarBillFields[key],base=powerStageCommonFields[key]?.key||key;
  const label=base===&#x27;owner&#x27;&amp;&amp;[&#x27;consultation&#x27;,&#x27;connection&#x27;].includes(powerBulkStage())?&#x27;担当&#x27;:powerBulkLabels[base]||f.label;
  const options=base===&#x27;utility&#x27;?[...f.options,&#x27;東北電力&#x27;,&#x27;関西電力&#x27;]:base===&#x27;commonStatus&#x27;?[...f.options,&#x27;対象外&#x27;]:f.options;
  return {...f,label,options,note:powerBulkYen.includes(key)?&#x27;入力単位は円です。万円で表された金額は円に換算して入力してください。&#x27;:f.note};
@@ -2786,7 +3003,7 @@ function powerDisplayedDraftCount(scope){
  if(scope===&#x27;case&#x27;)return powerDraftCount([powerProjects[powerUI.selected].id]);
  return powerIsSolarStageInput()?powerDraftCount(solarStageSources().map(p=&gt;p.id),solarStageStore):powerDraftCount();
 }
-function powerSectionFor(key){return Object.keys(powerSectionKeys).find(s=&gt;powerSectionKeys[s].includes(key))||Object.keys(powerBulkRoundFields).find(stage=&gt;powerBulkRoundFields[stage].some(f=&gt;f.key===key))?.replace(&#x27;grid&#x27;,&#x27;preparation&#x27;)||{consultation:&#x27;basic&#x27;,main:&#x27;main&#x27;,aggregator:&#x27;aggregator&#x27;,grid:&#x27;preparation&#x27;,operation:&#x27;operation&#x27;,withdrawal:&#x27;records&#x27;}[powerStageCommonFields[key]?.stage]||&#x27;records&#x27;;}
+function powerSectionFor(key){if(solarBillFields[key])return &#x27;main&#x27;;return Object.keys(powerSectionKeys).find(s=&gt;powerSectionKeys[s].includes(key))||Object.keys(powerBulkRoundFields).find(stage=&gt;powerBulkRoundFields[stage].some(f=&gt;f.key===key))?.replace(&#x27;grid&#x27;,&#x27;preparation&#x27;)||{consultation:&#x27;basic&#x27;,main:&#x27;main&#x27;,aggregator:&#x27;aggregator&#x27;,grid:&#x27;preparation&#x27;,operation:&#x27;operation&#x27;,withdrawal:&#x27;records&#x27;}[powerStageCommonFields[key]?.stage]||&#x27;records&#x27;;}
 function powerToday(){return powerDemoDate;}
 function powerApplies(d,key){return !powerNotApplicable(d,powerAllFields[key]||{key});}
 function powerIssues(d){
@@ -2902,9 +3119,9 @@ function powerInputControl(p,d,f,bulk=false){
 }
 function powerInput(p,d,f){const conditional=[&#x27;101&#x27;,&#x27;87&#x27;,&#x27;90&#x27;,&#x27;36&#x27;,&#x27;37&#x27;,&#x27;38&#x27;].includes(f.key);return &#x27;&lt;div class=&quot;s-field pw-field&quot;&gt;&lt;label for=&quot;power-value-&#x27;+f.key+&#x27;&quot;&gt;&#x27;+escapeText(f.label)+&#x27;&lt;/label&gt;&lt;small class=&quot;s-muted&quot;&gt;&#x27;+(/^\d+$/.test(f.key)?&#x27;No.&#x27;+f.key:&#x27;追加項目&#x27;)+&#x27;&lt;/small&gt;&#x27;+powerInputControl(p,d,f)+&#x27;&lt;small class=&quot;s-muted&quot;&gt;&#x27;+escapeText(f.note)+&#x27;&lt;/small&gt;&#x27;+(!conditional?&#x27;&lt;label class=&quot;pw-na&quot;&gt;&lt;input type=&quot;checkbox&quot; data-power-na=&quot;&#x27;+f.key+&#x27;&quot; data-project=&quot;&#x27;+p.id+&#x27;&quot; &#x27;+(d.na[f.key]?&#x27;checked&#x27;:&#x27;&#x27;)+&#x27;&gt;対象外（案件別の仮設定）&lt;/label&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;;}
 function powerFieldsHTML(p,d,keys){return &#x27;&lt;div class=&quot;s-formgrid&quot;&gt;&#x27;+keys.map(k=&gt;powerInput(p,d,powerAllFields[k])).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;;}
-function powerBulkCell(p,d,key){
+function powerBulkCell(p,d,key,override){
  key=powerBulkSourceKey(d,key);
- const f=powerBulkField(key);
+ const f=override||powerBulkField(key);
  const control=powerInputControl(p,d,f,true);
  const extra={34:&#x27;durationDescription&#x27;,54:&#x27;mainSupplyCondition&#x27;}[key];
  const other=extra?powerInputControl(p,d,powerBulkField(extra),true):&#x27;&#x27;;
@@ -2916,28 +3133,32 @@ function powerBulkCell(p,d,key){
 function powerBulkHTML(){
  const solar=powerIsSolarStageInput(),stage=powerBulkStage();
  const records=solar?solarStageSources().map(p=&gt;({p})):powerRecords();
- const keys=[...(powerBulkCommonKeys[stage]||powerCommonKeys),...powerBulkKeys[stage]];
+ const split=solar&amp;&amp;stage===&#x27;main&#x27;;
+ const stageKeys=split?powerBulkKeys.main.filter(key=&gt;!solarBillFields[key]):powerBulkKeys[stage];
+ const keys=[...(powerBulkCommonKeys[stage]||powerCommonKeys),...stageKeys];
+ const jump=split?&#x27;&lt;div class=&quot;sb-jump&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-sb-jump=&quot;end&quot;&gt;負担金欄へ&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-sb-jump=&quot;start&quot;&gt;先頭へ&lt;/button&gt;&lt;small&gt;請求回数は初回を含めて最大5回です。「明細」で各回の入力欄を開きます。&lt;/small&gt;&lt;/div&gt;&#x27;:&#x27;&#x27;;
  const section={basic:&#x27;basic&#x27;,consultation:&#x27;basic&#x27;,connection:&#x27;connection&#x27;,main:&#x27;main&#x27;,aggregator:&#x27;aggregator&#x27;,grid:&#x27;preparation&#x27;,operation:&#x27;operation&#x27;,withdrawal:&#x27;records&#x27;}[stage];
  const stages=powerBulkStages.map(([key,name])=&gt;&#x27;&lt;option value=&quot;&#x27;+key+&#x27;&quot; &#x27;+(stage===key?&#x27;selected&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+name+&#x27;&lt;/option&gt;&#x27;).join(&#x27;&#x27;);
  const title=powerBulkStages.find(([key])=&gt;key===stage)[1];
  const note={basic:&#x27;AC容量はkW、DC蓄電容量はkWh、地積は㎡で入力してください。&#x27;,connection:&#x27;概算負担金は円で入力してください。所要工期は計算用の月数と条件を入力できます。支払日は申請記録として保存されます。&#x27;,main:&#x27;金額は円で入力してください。供給開始予定日は日付と条件を別々に入力できます。支払日は申請記録として保存されます。&#x27;,withdrawal:&#x27;取下日・理由の記録用です。案件の取下・終了には別の操作が必要です。&#x27;}[stage];
  const hasEarlierSamples=powerProjects.some(p=&gt;powerWorkbookSampleNumbers.has(p.id)&amp;&amp;!powerWorkbookSampleNumber(p));
  const referenceNote=hasEarlierSamples?&#x27;以前のサンプルは、このブラウザーに保存した内容を表示しています。最新版はシークレットウィンドウで確認できます。&#x27;:&#x27;案件番号の下の「Excel 1」などは、Excel左端のサンプル番号です。&#x27;;
- const headers=keys.map(key=&gt;{const f=powerBulkField(key);return &#x27;&lt;th scope=&quot;col&quot; title=&quot;&#x27;+escapeText(f.label+(f.note?&#x27; ／ &#x27;+f.note:&#x27;&#x27;))+&#x27;&quot;&gt;&#x27;+escapeText(f.label)+&#x27;&lt;/th&gt;&#x27;;}).join(&#x27;&#x27;);
+ const headers=keys.map(key=&gt;{const f=powerBulkField(key);return &#x27;&lt;th scope=&quot;col&quot; title=&quot;&#x27;+escapeText(f.label+(f.note?&#x27; ／ &#x27;+f.note:&#x27;&#x27;))+&#x27;&quot;&gt;&#x27;+escapeText(f.label)+&#x27;&lt;/th&gt;&#x27;;}).join(&#x27;&#x27;)+(split?solarBillHeader():&#x27;&#x27;);
  const rows=records.map(({p,i})=&gt;{
-  const d=powerWorking(p),cells=keys.map(key=&gt;&#x27;&lt;td&gt;&#x27;+powerBulkCell(p,d,key)+&#x27;&lt;/td&gt;&#x27;).join(&#x27;&#x27;);
+  const d=powerWorking(p),cells=keys.map(key=&gt;&#x27;&lt;td&gt;&#x27;+powerBulkCell(p,d,key)+&#x27;&lt;/td&gt;&#x27;).join(&#x27;&#x27;)+(split?solarBillCells(p,d):&#x27;&#x27;);
   const caseName=[&#x27;consultation&#x27;,&#x27;withdrawal&#x27;].includes(stage)?escapeText(d.values[&#x27;7&#x27;]||p.name):powerInputControl(p,d,powerAllFields[&#x27;7&#x27;],true);
   const sampleNumber=solar?&#x27;&#x27;:powerWorkbookSampleNumber(p);
   const sampleLabel=sampleNumber?&#x27;&lt;span class=&quot;pw-workbook-number&quot; data-power-workbook-number=&quot;&#x27;+sampleNumber+&#x27;&quot; title=&quot;Excelのサンプル番号 &#x27;+sampleNumber+&#x27;&quot;&gt;Excel &#x27;+sampleNumber+&#x27;&lt;/span&gt;&#x27;:&#x27;&#x27;;
   const detail=solar?&#x27;data-solar-open=&quot;&#x27;+escapeText(p.internalId)+&#x27;&quot; data-solar-mode=&quot;&#x27;+(p.power?.solarExisting?&#x27;existing&#x27;:&#x27;new&#x27;)+&#x27;&quot;&#x27;:
    &#x27;data-power-open=&quot;&#x27;+i+&#x27;&quot; data-power-section=&quot;&#x27;+section+&#x27;&quot;&#x27;;
-  return &#x27;&lt;tr data-power-bulk-row=&quot;&#x27;+escapeText(p.id)+&#x27;&quot; data-business=&quot;&#x27;+(solar?&#x27;solar&#x27;:&#x27;battery&#x27;)+&#x27;&quot;&gt;&lt;td class=&quot;pw-pin-id&quot;&gt;&#x27;+escapeText(approvalNumber(p))+sampleLabel+&#x27;&lt;/td&gt;&lt;td class=&quot;pw-pin-name&quot;&gt;&#x27;+caseName+&#x27;&lt;/td&gt;&#x27;+cells+&#x27;&lt;td class=&quot;pw-detail-column&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; &#x27;+detail+&#x27; aria-label=&quot;&#x27;+escapeText(p.id+&#x27;の案件詳細&#x27;)+&#x27;&quot;&gt;詳細&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;&#x27;;
+  return &#x27;&lt;tr data-power-bulk-row=&quot;&#x27;+escapeText(p.id)+&#x27;&quot; data-business=&quot;&#x27;+(solar?&#x27;solar&#x27;:&#x27;battery&#x27;)+&#x27;&quot;&gt;&lt;td class=&quot;pw-pin-id&quot;&gt;&#x27;+escapeText(approvalNumber(p))+sampleLabel+&#x27;&lt;/td&gt;&lt;td class=&quot;pw-pin-name&quot;&gt;&#x27;+caseName+&#x27;&lt;/td&gt;&#x27;+cells+&#x27;&lt;td class=&quot;pw-detail-column&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; &#x27;+detail+&#x27; aria-label=&quot;&#x27;+escapeText(p.id+&#x27;の案件詳細&#x27;)+&#x27;&quot;&gt;詳細&lt;/button&gt;&lt;/td&gt;&lt;/tr&gt;&#x27;+
+   (split?solarBillDetail(p,d,keys.length+3+solarBillHeaders.length):&#x27;&#x27;);
  }).join(&#x27;&#x27;);
  const selector=solar?solarInputSelector():&#x27;&lt;label&gt;工程選択&lt;select id=&quot;power-bulk-stage&quot;&gt;&#x27;+stages+&#x27;&lt;/select&gt;&lt;/label&gt;&#x27;;
  const count=solar?&#x27;太陽光案件&#x27;+records.length+&#x27;件&#x27;:&#x27;架空の蓄電池案件&#x27;+powerProjects.length+&#x27;件（表示 &#x27;+records.length+&#x27;件）&#x27;;
  return &#x27;&lt;div class=&quot;pw-toolbar&quot;&gt;&#x27;+selector+&#x27;&lt;p&gt;&#x27;+count+&#x27;。セルを直接編集し、Tab／Shift＋Tabで連続入力できます。黄色は未保存の下書きです。&lt;/p&gt;&lt;/div&gt;&#x27;+
   (solar?&#x27;&#x27;:powerFilterHTML())+powerSaveBar(true)+&#x27;&lt;h3 id=&quot;power-bulk-heading&quot;&gt;&#x27;+escapeText(title)+&#x27;&lt;/h3&gt;&#x27;+
-  (solar?&#x27;&#x27;:&#x27;&lt;p class=&quot;s-muted&quot; data-power-workbook-note&gt;&#x27;+escapeText(referenceNote)+&#x27;&lt;/p&gt;&#x27;)+(note?&#x27;&lt;p class=&quot;s-muted&quot;&gt;&#x27;+escapeText(note)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;div class=&quot;pw-table-scroll&quot; id=&quot;power-bulk-scroll&quot; tabindex=&quot;0&quot; aria-label=&quot;データ入力表・横スクロール&quot;&gt;&lt;table class=&quot;pw-bulk-table&#x27;+(stage===&#x27;withdrawal&#x27;?&#x27; pw-withdrawal-table&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th class=&quot;pw-pin-id&quot;&gt;案件番号&lt;/th&gt;&lt;th class=&quot;pw-pin-name&quot;&gt;申請案件名&lt;/th&gt;&#x27;+headers+&#x27;&lt;th class=&quot;pw-detail-column&quot;&gt;詳細&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+rows+&#x27;&lt;/tbody&gt;&lt;/table&gt;&#x27;+(records.length?&#x27;&#x27;:&#x27;&lt;p class=&quot;pw-empty&quot;&gt;該当する案件はありません。&lt;/p&gt;&#x27;)+&#x27;&lt;/div&gt;&lt;p class=&quot;s-muted&quot;&gt;保存・取消の対象には、絞り込みや工程切替で非表示の下書きも含まれます。&lt;/p&gt;&#x27;;
+  (solar?&#x27;&#x27;:&#x27;&lt;p class=&quot;s-muted&quot; data-power-workbook-note&gt;&#x27;+escapeText(referenceNote)+&#x27;&lt;/p&gt;&#x27;)+(note?&#x27;&lt;p class=&quot;s-muted&quot;&gt;&#x27;+escapeText(note)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+jump+&#x27;&lt;div class=&quot;pw-table-scroll&quot; id=&quot;power-bulk-scroll&quot; tabindex=&quot;0&quot; aria-label=&quot;データ入力表・横スクロール&quot;&gt;&lt;table class=&quot;pw-bulk-table&#x27;+(split?&#x27; sb-table&#x27;:&#x27;&#x27;)+(stage===&#x27;withdrawal&#x27;?&#x27; pw-withdrawal-table&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th class=&quot;pw-pin-id&quot;&gt;案件番号&lt;/th&gt;&lt;th class=&quot;pw-pin-name&quot;&gt;申請案件名&lt;/th&gt;&#x27;+headers+&#x27;&lt;th class=&quot;pw-detail-column&quot;&gt;詳細&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+rows+&#x27;&lt;/tbody&gt;&lt;/table&gt;&#x27;+(records.length?&#x27;&#x27;:&#x27;&lt;p class=&quot;pw-empty&quot;&gt;該当する案件はありません。&lt;/p&gt;&#x27;)+&#x27;&lt;/div&gt;&lt;p class=&quot;s-muted&quot;&gt;保存・取消の対象には、絞り込みや工程切替で非表示の下書きも含まれます。&lt;/p&gt;&#x27;;
 }
 function powerSaveBar(bulk=false){const count=powerDisplayedDraftCount(bulk?&#x27;all&#x27;:&#x27;case&#x27;);return &#x27;&lt;div class=&quot;pw-savebar&quot;&gt;&lt;strong class=&quot;pw-draft-count&quot; data-scope=&quot;&#x27;+(bulk?&#x27;all&#x27;:&#x27;case&#x27;)+&#x27;&quot;&gt;変更項目 &#x27;+count+&#x27;件（未保存）&lt;/strong&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn s-primary&quot; data-power-action=&quot;&#x27;+(bulk?&#x27;saveAll&#x27;:&#x27;saveCase&#x27;)+&#x27;&quot;&gt;&#x27;+(bulk?&#x27;変更をまとめて保存&#x27;:&#x27;この案件の下書きを保存&#x27;)+&#x27;&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;s-btn&quot; data-power-action=&quot;&#x27;+(bulk?&#x27;cancelAll&#x27;:&#x27;cancelCase&#x27;)+&#x27;&quot;&gt;未保存の変更を取り消す&lt;/button&gt;&lt;/div&gt;&#x27;;}
 function powerForecastHTML(d){const f=powerForecast(d);return &#x27;&lt;div class=&quot;pw-callout&quot;&gt;&lt;h3&gt;No.11 電力会社の連系見込&lt;/h3&gt;&lt;p id=&quot;power-forecast-result&quot;&gt;&lt;strong&gt;&#x27;+escapeText(f.date||&#x27;算出に必要な日付が未登録&#x27;)+&#x27;&lt;/strong&gt;&lt;br&gt;&#x27;+escapeText(f.basis)+&#x27;&lt;br&gt;&#x27;+escapeText(f.detail)+&#x27;&lt;/p&gt;&lt;small&gt;下書きを含むプレビュー。社内連系予定日とは別管理。予定／実績の採用は未確定。月末を補正します。&lt;/small&gt;&lt;details&gt;&lt;summary&gt;保存済みの連系見込更新履歴（&#x27;+d.forecastHistory.length+&#x27;件）&lt;/summary&gt;&#x27;+powerHistoryHTML(d.forecastHistory)+&#x27;&lt;/details&gt;&lt;/div&gt;&#x27;;}
@@ -2971,6 +3192,8 @@ function powerErrorHTML(feedback=powerUI){return feedback.errors.length?&#x27;&l
  return &#x27;&lt;li&gt;&#x27;+powerLink(powerProjects.findIndex(p=&gt;p.id===e.project),powerSectionFor(e.key),e.project+&#x27; ／ &#x27;+label,e.key)+&#x27;&lt;/li&gt;&#x27;;
  }).join(&#x27;&#x27;)+&#x27;&lt;/ul&gt;&lt;/div&gt;&#x27;:&#x27;&#x27;;}
 function renderPower(){
+ const previous=q(&#x27;#power-bulk-scroll:has(.sb-table)&#x27;);
+ const preserve=previous&amp;&amp;powerIsSolarStageInput()&amp;&amp;solarSection===&#x27;main&#x27;?{top:previous.scrollTop,left:previous.scrollLeft}:null;
  if(!Object.hasOwn(powerBusinessConfigs,powerUI.business)||!departmentBusinessAllowed(&#x27;power&#x27;,powerUI.business))powerUI.business=departmentDefaultBusiness(&#x27;power&#x27;);
  const entry=q(&#x27;#power-demo-main [data-lc-new=&quot;power&quot;]&#x27;);
  const existing=powerUI.business===&#x27;solar&#x27;&amp;&amp;powerUI.tab===&#x27;bulk&#x27;&amp;&amp;solarSection===&#x27;existing&#x27;;
@@ -2983,6 +3206,10 @@ function renderPower(){
  const feedback=powerIsSolarStageInput()?solarStageFeedback:powerUI,showEdits=powerUI.business===&#x27;battery&#x27;||feedback===solarStageFeedback;
  q(&#x27;#power-workspace&#x27;).innerHTML=&#x27;&lt;div class=&quot;pw-business-selector&quot; role=&quot;tablist&quot; aria-label=&quot;事業種別&quot;&gt;&#x27;+businesses.map(([key,title])=&gt;&#x27;&lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;power-business-tab-&#x27;+key+&#x27;&quot; aria-selected=&quot;&#x27;+(powerUI.business===key)+&#x27;&quot; aria-controls=&quot;power-business-panel&quot; tabindex=&quot;&#x27;+(powerUI.business===key?&#x27;0&#x27;:&#x27;-1&#x27;)+&#x27;&quot; data-power-business=&quot;&#x27;+key+&#x27;&quot;&gt;&lt;span class=&quot;pw-business-icon&quot; aria-hidden=&quot;true&quot;&gt;&lt;i data-lucide=&quot;&#x27;+businessIcons[key]+&#x27;&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span&gt;&#x27;+title+&#x27;&lt;/span&gt;&lt;/button&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;div id=&quot;power-business-panel&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;power-business-tab-&#x27;+powerUI.business+&#x27;&quot;&gt;&lt;div class=&quot;pw-primary-tabs&quot; role=&quot;tablist&quot; aria-label=&quot;電力申請の表示切替&quot;&gt;&#x27;+tabs.map(([key,title])=&gt;&#x27;&lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;power-tab-&#x27;+key+&#x27;&quot; aria-controls=&quot;power-view&quot; aria-selected=&quot;&#x27;+(powerUI.tab===key)+&#x27;&quot; data-power-tab=&quot;&#x27;+key+&#x27;&quot;&gt;&#x27;+title+&#x27;&lt;/button&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;div class=&quot;pw-demo-note&quot;&gt;&lt;strong&gt;架空データ・デモ基準日 &#x27;+powerDemoDate+&#x27;&lt;/strong&gt;&lt;span&gt;下書きと保存内容は画面内のみ。再読み込みで初期化。サーバー保存・実際の部門間共有・外部送信は行いません。&lt;/span&gt;&lt;/div&gt;&lt;p id=&quot;power-message&quot; role=&quot;status&quot;&gt;&#x27;+escapeText(showEdits?feedback.message:&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;+(showEdits?powerErrorHTML(feedback):&#x27;&#x27;)+&#x27;&lt;div id=&quot;power-view&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;power-tab-&#x27;+powerUI.tab+&#x27;&quot;&gt;&#x27;+powerBusinessBodyHTML()+&#x27;&lt;/div&gt;&lt;/div&gt;&#x27;;
  departmentStandardize(q(&#x27;#power-workspace&#x27;));settingsRefreshIcons();powerRefreshLive();
+ if(preserve){
+  const sc=q(&#x27;#power-bulk-scroll&#x27;);
+  if(sc){sc.scrollTop=preserve.top;sc.scrollLeft=preserve.left;}
+ }
  const rail=q(&#x27;.pw-business-selector&#x27;),active=rail.querySelector(&#x27;[aria-selected=true]&#x27;);
  const bounds=rail.getBoundingClientRect(),tabBounds=active.getBoundingClientRect();
  if(tabBounds.right&gt;bounds.right)rail.scrollLeft+=tabBounds.right-bounds.right;
@@ -3002,10 +3229,14 @@ function powerRefreshLive(){
   for(const el of controls){
    const p=cases.get(el.dataset.project);if(!p)continue;
    if(!working.has(p.id))working.set(p.id,powerWorking(p));
-   const d=working.get(p.id),key=el.dataset.powerField,na=powerNotApplicable(d,powerAllFields[key]),dirty=powerDirty(p,&#x27;v:&#x27;+key);
+   const d=working.get(p.id),key=el.dataset.powerField,na=powerNotApplicable(d,powerAllFields[key]||solarBillFields[key]),dirty=powerDirty(p,&#x27;v:&#x27;+key);
    if(el.closest(&#x27;.pw-bulk-table&#x27;)){const f=powerBulkField(key);el.title=na?&#x27;対象外（登録値は保持）&#x27;:String(powerGetPath(d,&#x27;v:&#x27;+key)||f.label);}
    el.disabled=!!na;el.classList.toggle(&#x27;is-dirty&#x27;,dirty);el.classList.toggle(&#x27;is-error&#x27;,powerEditFeedback(p).errors.some(e=&gt;e.project===p.id&amp;&amp;e.key===key));
    const state=el.parentElement.querySelector(&#x27;[data-state-for=&quot;&#x27;+key+&#x27;&quot;]&#x27;);if(state)state.textContent=na?&#x27;対象外&#x27;:dirty?&#x27;未保存&#x27;:d.values[key]!==undefined&amp;&amp;d.values[key]!==&#x27;&#x27;?&#x27;入力済み&#x27;:&#x27;未入力&#x27;;
+  }
+  for(const row of qa(&#x27;.sb-table [data-power-bulk-row]&#x27;)){
+   const id=row.dataset.powerBulkRow;
+   solarBillRefresh(row,cases.get(id),working.get(id));
   }
  }
  qa(&#x27;.pw-draft-count&#x27;).forEach(el=&gt;el.textContent=&#x27;変更項目 &#x27;+powerDisplayedDraftCount(el.dataset.scope)+&#x27;件（未保存）&#x27;);
@@ -3029,8 +3260,9 @@ function powerValidateCases(cases,fields=Object.values(powerAllFields)){
   for(const f of fields){
    if(!powerApplies(d,f.key))continue;
    const value=d.values[f.key]??&#x27;&#x27;,invalid=badInputs[id+&#x27;:&#x27;+f.key];let message=&#x27;&#x27;;
-   if(bulk&amp;&amp;!invalid&amp;&amp;!powerDirty(p,&#x27;v:&#x27;+f.key))continue;
-   if(invalid)message=&#x27;数値の入力形式を確認してください。&#x27;;
+   const enabledBill=p.businessId===&#x27;solar&#x27;&amp;&amp;solarBillFields[f.key]&amp;&amp;powerDirty(p,&#x27;na:&#x27;+f.key);
+   if(bulk&amp;&amp;!invalid&amp;&amp;!enabledBill&amp;&amp;!powerDirty(p,&#x27;v:&#x27;+f.key))continue;
+   if(invalid)message=f.type===&#x27;date&#x27;?&#x27;有効な日付を入力してください。&#x27;:&#x27;数値の入力形式を確認してください。&#x27;;
    else if(value!==&#x27;&#x27;&amp;&amp;[&#x27;integer&#x27;,&#x27;number&#x27;].includes(f.type)&amp;&amp;(!Number.isFinite(Number(value))||Number(value)&lt;0))message=&#x27;0以上の数値を入力してください。&#x27;;
    else if(value!==&#x27;&#x27;&amp;&amp;powerBulkYen.includes(f.key)&amp;&amp;typeof value===&#x27;number&#x27;&amp;&amp;!Number.isSafeInteger(value))message=&#x27;円単位の整数を入力してください。&#x27;;
    else if(value!==&#x27;&#x27;&amp;&amp;f.type===&#x27;integer&#x27;&amp;&amp;!Number.isInteger(Number(value)))message=&#x27;整数を入力してください。&#x27;;
@@ -3050,7 +3282,7 @@ function powerCommitDrafts(p){
  if(!count)return 0;
  const old=powerRecord(p),next=powerWorking(p);
  for(const key of [&#x27;13&#x27;,&#x27;28&#x27;,&#x27;47&#x27;])if(Object.hasOwn(patches,&#x27;v:&#x27;+key))powerLog(next,powerAllFields[key].label+&#x27;：&#x27;+(old.values[key]||&#x27;未登録&#x27;)+&#x27; → &#x27;+(next.values[key]||&#x27;未登録&#x27;));
- for(const path of Object.keys(patches)){if(path.startsWith(&#x27;v:&#x27;)&amp;&amp;![&#x27;13&#x27;,&#x27;28&#x27;,&#x27;47&#x27;].includes(path.slice(2))){const key=path.slice(2);powerLog(next,(powerAllFields[key]?.label||key)+&#x27;：&#x27;+(old.values[key]||&#x27;未登録&#x27;)+&#x27; → &#x27;+(next.values[key]||&#x27;未登録&#x27;));}if(path===&#x27;tasks&#x27;)powerLog(next,&#x27;タスク・期限・完了状態を更新（&#x27;+next.tasks.length+&#x27;件）&#x27;);if(path===&#x27;qb&#x27;)powerLog(next,&#x27;キュービクル明細を更新（&#x27;+next.qb.length+&#x27;行）&#x27;);if(path.startsWith(&#x27;na:&#x27;))powerLog(next,&#x27;対象外の仮設定を更新：&#x27;+path.slice(3));}
+ for(const path of Object.keys(patches)){if(path.startsWith(&#x27;v:&#x27;)&amp;&amp;![&#x27;13&#x27;,&#x27;28&#x27;,&#x27;47&#x27;].includes(path.slice(2))){const key=path.slice(2);powerLog(next,((p.businessId===&#x27;solar&#x27;&amp;&amp;(solarBillFields[key]?.label||(key===&#x27;burdenCount&#x27;?&#x27;負担金 請求回数&#x27;:&#x27;&#x27;)))||powerAllFields[key]?.label||key)+&#x27;：&#x27;+(old.values[key]||&#x27;未登録&#x27;)+&#x27; → &#x27;+(next.values[key]||&#x27;未登録&#x27;));}if(path===&#x27;tasks&#x27;)powerLog(next,&#x27;タスク・期限・完了状態を更新（&#x27;+next.tasks.length+&#x27;件）&#x27;);if(path===&#x27;qb&#x27;)powerLog(next,&#x27;キュービクル明細を更新（&#x27;+next.qb.length+&#x27;行）&#x27;);if(path.startsWith(&#x27;na:&#x27;))powerLog(next,&#x27;対象外の仮設定を更新：&#x27;+path.slice(3));}
  for(const path of Object.keys(patches))if(path.startsWith(&#x27;file:&#x27;))powerLog(next,&#x27;添付名を画面内で保持：&#x27;+patches[path]+&#x27;（ファイル本体未送信）&#x27;);
  for(const [path,value] of Object.entries(patches)){
   if(!path.startsWith(&#x27;case:&#x27;))continue;
@@ -3064,7 +3296,14 @@ function powerCommitDrafts(p){
   p.power=next;
   powerData[id]=next;
   powerUpdateForecast(p);
- }else (p.power||={}).solarStages=next;
+ }else{
+  if(Object.hasOwn(patches,&#x27;v:burdenCount&#x27;)){
+   for(const {key} of solarBillRounds.slice(solarBillCount(next)).flat()){
+    delete next.values[key];delete next.na[key];
+   }
+  }
+  (p.power||={}).solarStages=next;
+ }
  powerDiscardDrafts(p);
  return count;
 }
@@ -3084,13 +3323,13 @@ function powerDenseInputKey(e){
   const flag=input.closest(&#x27;.pw-bulk-value&#x27;)?.querySelector(&#x27;[data-power-na]&#x27;);
   if(flag){e.preventDefault();flag.focus();return;}
  }
- if(e.key!==&#x27;Tab&#x27;||e.altKey||e.ctrlKey||e.metaKey||!input.matches(&#x27;input,select,textarea,[data-pin-equipment],[data-power-open]&#x27;)||!input.closest(&#x27;#power-bulk-scroll&#x27;))return;
- const editors=[...input.closest(&#x27;#power-bulk-scroll&#x27;).querySelectorAll(&#x27;input:not([type=checkbox]),[data-power-na]:checked,select,textarea,[data-pin-equipment]&#x27;+(powerBulkStage()===&#x27;basic&#x27;?&#x27;, [data-power-open]&#x27;:&#x27;&#x27;))].filter(el=&gt;!el.disabled&amp;&amp;!el.readOnly);
+ if(e.key!==&#x27;Tab&#x27;||e.altKey||e.ctrlKey||e.metaKey||!input.matches(&#x27;input,select,textarea,[data-pin-equipment],[data-power-open],[data-sb-toggle]&#x27;)||!input.closest(&#x27;#power-bulk-scroll&#x27;))return;
+ const editors=[...input.closest(&#x27;#power-bulk-scroll&#x27;).querySelectorAll(&#x27;input:not([type=checkbox]),[data-power-na]:checked,select,textarea,[data-pin-equipment],[data-sb-toggle]&#x27;+(powerBulkStage()===&#x27;basic&#x27;?&#x27;, [data-power-open]&#x27;:&#x27;&#x27;))].filter(el=&gt;!el.disabled&amp;&amp;!el.readOnly);
  if(!editors.includes(input))return;
  const next=editors[editors.indexOf(input)+(e.shiftKey?-1:1)];if(!next)return;
  e.preventDefault();next.focus();
  const scroll=q(&#x27;#power-bulk-scroll&#x27;),cell=next.closest(&#x27;td&#x27;);
- if(!cell.classList.contains(&#x27;pw-pin-name&#x27;)){
+ if(!cell.matches(&#x27;.pw-pin-name,.sb-wide&#x27;)){
   const bounds=scroll.getBoundingClientRect(),pin=cell.parentElement.querySelector(&#x27;.pw-pin-name&#x27;).getBoundingClientRect(),rect=next.getBoundingClientRect(),left=Math.max(bounds.left+1,pin.right+1);
   if(rect.left&lt;left)scroll.scrollLeft-=left-rect.left;
   else if(rect.right&gt;bounds.right-1)scroll.scrollLeft+=rect.right-bounds.right+1;
@@ -3126,6 +3365,7 @@ function powerHandleChange(e){
  if(el.hasAttribute(&#x27;data-power-input-stage&#x27;)&amp;&amp;powerIsBatteryInput()){powerInputFilters.stage=el.value;renderPower();return true;}
  if(el.dataset.powerFilter===&#x27;sort&#x27;&amp;&amp;powerIsBatteryInput()){powerInputFilters.sort=el.value;renderPower();return true;}
  if(el.dataset.powerFilter){powerUI[el.dataset.powerFilter]=el.value;renderPower();return true;}
+ if(el.hasAttribute(&#x27;data-sb-count&#x27;)){solarBillChange(el);return true;}
  if(el.id===&#x27;power-bulk-stage&#x27;){powerUI.bulkStage=el.value;renderPower();return true;}
  if(el.id===&#x27;power-detail-case&#x27;){powerUI.selected=Number(el.value);powerUI.reconnect=null;renderPower();return true;}
  if(el.dataset.powerField!==undefined||el.dataset.powerCaseField||el.id===&#x27;power-memo&#x27;)return powerHandleInput(e);
@@ -3153,6 +3393,7 @@ function powerHandleChange(e){
 }
 function powerHandleClick(b){
  if(!b.closest(&#x27;#power-demo-main&#x27;))return false;
+ if(powerIsSolarStageInput()&amp;&amp;solarBillClick(b))return true;
  if(powerIsSolarStageInput()&amp;&amp;[&#x27;saveAll&#x27;,&#x27;cancelAll&#x27;].includes(b.dataset.powerAction)){
   if(!lifecycleState.busy){
    if(b.dataset.powerAction===&#x27;saveAll&#x27;)solarStageSave();
@@ -5874,7 +6115,7 @@ function solarInputSelector(){
 }
 async function solarStageSave(){
  const cases=solarStageSources();
- solarStageFeedback.errors=powerValidateCases(cases);
+ solarStageFeedback.errors=powerValidateCases(cases,[...Object.values(powerAllFields),...solarBillRounds.slice(1).flat()]);
  if(solarStageFeedback.errors.length){
   solarStageFeedback.message=&#x27;入力エラーを修正してください。下書きは保持しています。&#x27;;
   renderPower();

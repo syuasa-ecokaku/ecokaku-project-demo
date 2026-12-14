@@ -175,11 +175,22 @@ def run():
             bulk('solar')
             groups.select_option(stage)
             expect(workspace.locator('#power-bulk-heading')).to_have_text(label)
-            assert headings() == battery_headers, stage
             assert [title for title, _ in battery_headers[:2]] == ['案件番号', '申請案件名']
             assert battery_headers[-1][0] == '詳細'
             solar_fields = fields()
-            assert solar_fields == battery_fields, (stage, solar_fields, battery_fields)
+            if stage == 'main':
+                assert [item[0] for item in battery_headers[-7:-1]] == [
+                    '負担金 請求書受領日', '負担金 請求書記載の請求金額', '負担金 支払期限日',
+                    '負担金 入金予定日', '負担金 支払日', '負担金 支払証送付日']
+                solar_headers = headings()
+                assert [item[0] for item in solar_headers[-6:-1]] == [
+                    '請求回数', '受領済み', '請求済金額', '未請求残額', '請求明細']
+                assert solar_headers[:-6] + solar_headers[-1:] == battery_headers[:-7] + battery_headers[-1:]
+                assert solar_fields[:-6] + solar_fields[-1:] == battery_fields[:-7] + battery_fields[-1:]
+            else:
+                assert headings() == battery_headers, stage
+                assert solar_fields == battery_fields, (stage, solar_fields, battery_fields)
+                expect(table.locator('[data-sb-count]')).to_have_count(0)
             rows = table.locator('tbody tr')
             assert set(rows.evaluate_all('(rows) => rows.map(row => row.dataset.powerBulkRow)')) == sample_ids | {new_id, existing_id}
             expect(table.locator('tbody tr[data-business=solar]')).to_have_count(len(sample_ids)+2)
@@ -187,7 +198,7 @@ def run():
                 row = table.locator(f'[data-power-bulk-row="{case_id}"]')
                 expect(row.locator('td').last.get_by_role('button', name=f'{case_id}の案件詳細')).to_be_visible()
                 assert row.locator('[data-power-field]:enabled').count() > 0, (stage, case_id)
-        print('PASS ② all seven stages match battery columns, control types, options and validation attributes')
+        print('PASS ② shared fields match across seven stages, with solar-only invoice controls')
 
         groups.select_option('consultation')
         applied = cell(new_id, 'preconsultationAppliedAt')
@@ -365,6 +376,71 @@ def run():
             print(f'PASS after reload: {label} {get_case(case_id, "solar").get("baseNumber", case_id)} {values}')
         assert numbers(cases()) == numbers(initial_cases)
         assert [c for c in cases() if c.get('businessId') == 'battery'] == battery_before
+        groups.select_option('main')
+        workspace.locator('[data-sb-jump=end]').click()
+        invoice = table.locator(f'[data-power-bulk-row="{new_id}"]')
+        count = invoice.locator('[data-sb-count]')
+        toggle = invoice.locator('[data-sb-toggle]')
+        expect(count).to_have_value('1')
+        expect(count.locator('option')).to_have_text([f'{n}回' for n in range(1, 6)])
+        toggle.click()
+        expect(table.locator('[data-sb-round]')).to_have_count(1)
+        cell(new_id, '55').fill('9000000')
+        cell(new_id, '56').fill('2026-10-05')
+        cell(new_id, '57').fill('3600000')
+        cell(new_id, 'burdenPaidAt').fill('2026-10-23')
+        expect(invoice.locator('[data-sb-left]')).to_have_text('要確認')  # Deposit set above.
+        cell(new_id, '44').fill('')
+        for n in (2, 3, 4, 5):
+            count.select_option(str(n))
+            expect(table.locator('[data-sb-round] [data-power-field]')).to_have_count(n * 6)
+        cell(new_id, 'bill2_56').fill('2026-11-01')
+        cell(new_id, 'bill2_57').fill('1.5')
+        workspace.locator('[data-power-action=saveAll]').click()
+        expect(workspace.locator('.pw-errors')).to_contain_text('円単位')
+        cell(new_id, 'bill2_57').fill('2400000')
+        cell(new_id, 'bill2_burdenDue').fill('2026-11-26')
+        cell(new_id, 'bill2_burdenPlanned').fill('2026-11-21')
+        expect(table.locator('.sb-state')).to_have_text(['支払済', '支払待ち', '未受領', '未受領', '未受領'])
+        expect(invoice.locator('[data-sb-received]')).to_have_text('2 / 5')
+        expect(invoice.locator('[data-sb-amount]')).to_have_text('6,000,000 円')
+        expect(invoice.locator('[data-sb-left]')).to_have_text('3,000,000 円')
+        cell(new_id, 'bill5_burdenProof').fill('2026-12-29')
+        table.locator('[data-power-na="bill4_burdenPlanned"]').click()
+        expect(cell(new_id, 'bill4_burdenPlanned')).to_be_disabled()
+        expect(table.locator(f'[data-sb-count="{existing_id}"]')).to_have_value('1')
+        save()
+        page.reload(wait_until='networkidle')
+        bulk('solar')
+        groups.select_option('main')
+        workspace.locator('[data-sb-jump=end]').click()
+        expect(count).to_have_value('5')
+        toggle.click()
+        expect(cell(new_id, '57')).to_have_value('3600000')
+        expect(cell(new_id, 'bill2_57')).to_have_value('2400000')
+        expect(cell(new_id, 'bill4_burdenPlanned')).to_be_disabled()
+        expect(cell(new_id, 'bill5_burdenProof')).to_have_value('2026-12-29')
+        confirm = frame.locator('.sb-dialog')
+        count.select_option('1')
+        expect(confirm).to_contain_text('第5回')
+        confirm.locator('[value=cancel]').click()
+        expect(confirm).to_have_count(0)
+        expect(count).to_have_value('5')
+        count.select_option('1')
+        confirm.locator('[value=remove]').click()
+        expect(count).to_have_value('1')
+        workspace.locator('[data-power-action=cancelAll]').click()
+        expect(count).to_have_value('5')
+        expect(cell(new_id, 'bill2_57')).to_have_value('2400000')
+        count.select_option('1')
+        confirm.locator('[value=remove]').click()
+        expect(count).to_have_value('1')
+        save()
+        record = get_case(new_id, 'solar')['power']['solarStages']
+        assert record['values']['57'] == 3600000
+        assert not any(key.startswith('bill') for key in [*record['values'], *record['na']])
+        assert [c for c in cases() if c.get('businessId') == 'battery'] == battery_before
+        print('PASS one to five solar invoices, totals, validation, exclusions, reload and safe reduction')
         assert not errors, errors
         browser.close()
 
