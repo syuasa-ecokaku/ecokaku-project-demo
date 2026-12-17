@@ -178,18 +178,12 @@ def run():
             assert [title for title, _ in battery_headers[:2]] == ['案件番号', '申請案件名']
             assert battery_headers[-1][0] == '詳細'
             solar_fields = fields()
+            assert headings() == battery_headers, stage
+            assert solar_fields == battery_fields, (stage, solar_fields, battery_fields)
             if stage == 'main':
-                assert [item[0] for item in battery_headers[-7:-1]] == [
-                    '負担金 請求書受領日', '負担金 請求書記載の請求金額', '負担金 支払期限日',
-                    '負担金 入金予定日', '負担金 支払日', '負担金 支払証送付日']
-                solar_headers = headings()
-                assert [item[0] for item in solar_headers[-6:-1]] == [
+                assert [item[0] for item in battery_headers[-6:-1]] == [
                     '請求回数', '受領済み', '請求済金額', '未請求残額', '請求明細']
-                assert solar_headers[:-6] + solar_headers[-1:] == battery_headers[:-7] + battery_headers[-1:]
-                assert solar_fields[:-6] + solar_fields[-1:] == battery_fields[:-7] + battery_fields[-1:]
             else:
-                assert headings() == battery_headers, stage
-                assert solar_fields == battery_fields, (stage, solar_fields, battery_fields)
                 expect(table.locator('[data-sb-count]')).to_have_count(0)
             rows = table.locator('tbody tr')
             assert set(rows.evaluate_all('(rows) => rows.map(row => row.dataset.powerBulkRow)')) == sample_ids | {new_id, existing_id}
@@ -198,7 +192,7 @@ def run():
                 row = table.locator(f'[data-power-bulk-row="{case_id}"]')
                 expect(row.locator('td').last.get_by_role('button', name=f'{case_id}の案件詳細')).to_be_visible()
                 assert row.locator('[data-power-field]:enabled').count() > 0, (stage, case_id)
-        print('PASS ② shared fields match across seven stages, with solar-only invoice controls')
+        print('PASS ② shared fields match across seven stages, including the main application installment controls')
 
         groups.select_option('consultation')
         applied = cell(new_id, 'preconsultationAppliedAt')

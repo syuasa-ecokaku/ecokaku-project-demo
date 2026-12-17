@@ -83,7 +83,8 @@ def run():
         expect(sample_numbers).to_have_text(expected_samples)
         assert field('P-00001', 'mainOwner').input_value() != owner
         expect(field('G-00005', 'mainSupplyCondition')).to_have_value('入金後12ヵ月')
-        expect(field('G-00008', 'burdenPaidAt')).to_have_value('')
+        row('G-00008').locator('[data-sb-toggle]').click()
+        expect(workspace.locator('[data-sb-detail="G-00008"] [data-power-field=burdenPaidAt]')).to_have_value('')
         expect(field('G-00010', '42')).to_have_value('')
         stage('grid')
         assert field('P-00001', 'gridEquipment').input_value()
